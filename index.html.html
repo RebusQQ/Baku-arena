@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BakuArena 3D</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: #070b14;
+    color: #f0f4ff;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+  }
+  #game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  #ui-layer {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 18px 24px;
+  }
+  .top-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .score-box {
+    background: rgba(12, 18, 34, 0.82);
+    border: 1px solid rgba(90, 160, 255, 0.35);
+    border-radius: 14px;
+    padding: 12px 20px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    min-width: 190px;
+  }
+  .score-box.enemy {
+    border-color: rgba(255, 85, 110, 0.4);
+    text-align: right;
+  }
+  .player-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    opacity: 0.75;
+    margin-bottom: 4px;
+  }
+  .score-dots {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .score-box.enemy .score-dots { justify-content: flex-end; }
+  .dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.3);
+    transition: all 0.35s ease;
+  }
+  .dot.won-player {
+    background: #38bdf8;
+    box-shadow: 0 0 12px #38bdf8;
+    border-color: #fff;
+  }
+  .dot.won-enemy {
+    background: #fb7185;
+    box-shadow: 0 0 12px #fb7185;
+    border-color: #fff;
+  }
+  .banner-center {
+    background: rgba(10, 15, 30, 0.86);
+    border: 1px solid rgba(140, 190, 255, 0.35);
+    border-radius: 14px;
+    padding: 10px 24px;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+  }
+  #status-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #e0f2fe;
+  }
+  #status-sub {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 3px;
+  }
+  #battle-overlay {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    background: rgba(8, 12, 24, 0.92);
+    border: 2px solid #38bdf8;
+    border-radius: 20px;
+    padding: 22px 36px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 0 45px rgba(56, 189, 248, 0.35);
+    backdrop-filter: blur(10px);
+  }
+  #battle-overlay.active {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .fighter-panel {
+    text-align: center;
+    min-width: 150px;
+  }
+  .fighter-name {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .fighter-attr {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: 0.8;
+    margin-bottom: 8px;
+  }
+  .g-power {
+    font-size: 34px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 18px currentColor;
+  }
+  .g-bonus {
+    font-size: 13px;
+    color: #4ade80;
+    height: 18px;
+    margin-top: 2px;
+  }
+  .vs-badge {
+    font-size: 26px;
+    font-weight: 900;
+    color: #facc15;
+    text-shadow: 0 0 16px rgba(250, 204, 21, 0.7);
+  }
+  #battle-result-banner {
+    position: absolute;
+    bottom: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    border: 1px solid #64748b;
+    padding: 5px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .bottom-hud {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 14px;
+    pointer-events: auto;
+  }
+  .sphere-card {
+    background: rgba(15, 23, 42, 0.88);
+    border: 2px solid rgba(148, 163, 184, 0.35);
+    border-radius: 16px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.22s ease;
+    backdrop-filter: blur(8px);
+  }
+  .sphere-card:hover:not(.used) {
+    transform: translateY(-4px);
+    border-color: #7dd3fc;
+  }
+  .sphere-card.selected {
+    border-color: #38bdf8;
+    background: rgba(20, 42, 74, 0.94);
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
+    transform: translateY(-6px);
+  }
+  .sphere-card.used {
+    opacity: 0.38;
+    cursor: not-allowed;
+    filter: grayscale(0.8);
+  }
+  .sphere-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.6);
+    box-shadow: inset -4px -4px 8px rgba(0,0,0,0.5), 0 0 12px currentColor;
+  }
+  .sphere-info h4 {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .sphere-info span {
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  #modal-gameover {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 8, 17, 0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    backdrop-filter: blur(8px);
+    z-index: 20;
+  }
+  #modal-gameover.show { display: flex; }
+  .modal-box {
+    background: #0f172a;
+    border: 2px solid #38bdf8;
+    border-radius: 22px;
+    padding: 34px 48px;
+    text-align: center;
+    box-shadow: 0 0 50px rgba(56, 189, 248, 0.35);
+  }
+  .modal-box h1 {
+    font-size: 32px;
+    margin-bottom: 10px;
+  }
+  .modal-box p {
+    color: #94a3b8;
+    margin-bottom: 24px;
+    font-size: 15px;
+  }
+  .btn-restart {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 28px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
+    transition: transform 0.18s ease;
+  }
+  .btn-restart:hover { transform: scale(1.05); }
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<div id="ui-layer">
+  <div class="top-hud">
+    <div class="score-box player">
+      <div class="player-label">Игрок (Вы)</div>
+      <div id="player-score-text" style="font-size:18px;font-weight:800;">Карты ворот: 0 / 3</div>
+      <div class="score-dots" id="player-dots">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+    </div>
+
+    <div class="banner-center">
+      <div id="status-title">Выберите бакугана и кликните по карте ворот</div>
+      <div id="status-sub">Наведите курсор на карту на арене для броска</div>
+    </div>
+
+    <div class="score-box enemy">
+      <div class="player-label">Соперник (ИИ)</div>
+      <div id="enemy-score-text" style="font-size:18px;font-weight:800;">Карты ворот: 0 / 3</div>
+      <div class="score-dots" id="enemy-dots">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="battle-overlay">
+    <div class="fighter-panel" id="p-panel">
+      <div class="fighter-name" id="p-baku-name">Драгоноид</div>
+      <div class="fighter-attr" id="p-baku-attr">Пайрус</div>
+      <div class="g-power" id="p-baku-g" style="color:#f87171;">500G</div>
+      <div class="g-bonus" id="p-baku-bonus"></div>
+    </div>
+    <div class="vs-badge">VS</div>
+    <div class="fighter-panel" id="e-panel">
+      <div class="fighter-name" id="e-baku-name">Гидраноид</div>
+      <div class="fighter-attr" id="e-baku-attr">Даркус</div>
+      <div class="g-power" id="e-baku-g" style="color:#c084fc;">520G</div>
+      <div class="g-bonus" id="e-baku-bonus"></div>
+    </div>
+    <div id="battle-result-banner">Подсчёт силы G...</div>
+  </div>
+
+  <div class="bottom-hud" id="deck-container"></div>
+</div>
+
+<div id="modal-gameover">
+  <div class="modal-box">
+    <h1 id="gameover-title">Победа!</h1>
+    <p id="gameover-desc">Вы захватили 3 карты ворот и выиграли матч.</p>
+    <button class="btn-restart" onclick="resetGame()">Играть снова</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+const ATTRIBUTES = {
+  pyrus:  { name: 'Пайрус',  color: '#ef4444', glow: '#fca5a5', dark: '#7f1d1d' },
+  aquos:  { name: 'Аквос',   color: '#3b82f6', glow: '#93c5fd', dark: '#1e3a8a' },
+  ventus: { name: 'Вентус',  color: '#10b981', glow: '#6ee7b7', dark: '#064e3b' },
+  darkus: { name: 'Даркус',  color: '#a855f7', glow: '#d8b4fe', dark: '#4c1d95' },
+  haos:   { name: 'Хаос',    color: '#eab308', glow: '#fef08a', dark: '#713f12' },
+  subterra:{ name: 'Сабтерра', color: '#d97706', glow: '#fcd34d', dark: '#78350f' }
+};
+
+const PLAYER_ROSTER = [
+  { id: 'p1', name: 'Драгоноид', attr: 'pyrus', baseG: 540, shape: 'dragon', used: false },
+  { id: 'p2', name: 'Прейас',    attr: 'aquos', baseG: 500, shape: 'beast',  used: false },
+  { id: 'p3', name: 'Скайресс',  attr: 'ventus',baseG: 520, shape: 'avian',  used: false }
+];
+
+const ENEMY_ROSTER = [
+  { id: 'e1', name: 'Гидраноид', attr: 'darkus',   baseG: 530, shape: 'dragon', used: false },
+  { id: 'e2', name: 'Тигрерра',  attr: 'haos',     baseG: 510, shape: 'beast',  used: false },
+  { id: 'e3', name: 'Горем',     attr: 'subterra', baseG: 550, shape: 'golem',  used: false }
+];
+
+let state = {
+  phase: 'PLAYER_SELECT', // PLAYER_SELECT, THROWING, ENEMY_TURN, BATTLE, GAMEOVER
+  selectedBakuIndex: 0,
+  playerScore: 0,
+  enemyScore: 0,
+  hoveredCardId: null,
+  cards: [],
+  occupants: [], // { cardId, side: 'player'|'enemy', baku, state: 'ball'|'open'|'spirit', anim: 0 }
+  projectiles: [],
+  particles: [],
+  time: 0
+};
+
+function createGateCards() {
+  const layouts = [
+    { id: 0, gx: -1.35, gy: -0.55, bonuses: { pyrus: 120, aquos: 60, ventus: 80, darkus: 70, haos: 90, subterra: 50 } },
+    { id: 1, gx:  0.00, gy: -0.55, bonuses: { pyrus: 70, aquos: 130, ventus: 60, darkus: 110, haos: 80, subterra: 90 } },
+    { id: 2, gx:  1.35, gy: -0.55, bonuses: { pyrus: 80, aquos: 70, ventus: 130, darkus: 60, haos: 110, subterra: 100 } },
+    { id: 3, gx: -0.70, gy:  0.55, bonuses: { pyrus: 90, aquos: 100, ventus: 70, darkus: 120, haos: 60, subterra: 130 } },
+    { id: 4, gx:  0.70, gy:  0.55, bonuses: { pyrus: 110, aquos: 80, ventus: 90, darkus: 90, haos: 130, subterra: 80 } }
+  ];
+  return layouts.map(c => ({ ...c, active: true, pulse: Math.random() * 6 }));
+}
+
+function project3D(gx, gy, gz = 0) {
+  const cx = W * 0.5;
+  const cy = H * 0.47;
+  const scaleX = Math.min(W * 0.25, 290);
+  const scaleY = Math.min(H * 0.26, 175);
+  const depth = 1 - gy * 0.16;
+  return {
+    x: cx + gx * scaleX * depth,
+    y: cy + gy * scaleY - gz * depth,
+    scale: depth
+  };
+}
+
+function renderDeckUI() {
+  const container = document.getElementById('deck-container');
+  container.innerHTML = '';
+  PLAYER_ROSTER.forEach((b, idx) => {
+    const attr = ATTRIBUTES[b.attr];
+    const div = document.createElement('div');
+    div.className = 'sphere-card' +
+      (state.selectedBakuIndex === idx && !b.used ? ' selected' : '') +
+      (b.used ? ' used' : '');
+    div.innerHTML = `
+      <div class="sphere-icon" style="background: radial-gradient(circle at 30% 30%, ${attr.glow}, ${attr.color}, ${attr.dark}); color:${attr.color};"></div>
+      <div class="sphere-info">
+        <h4>${b.name}</h4>
+        <span>${attr.name} • ${b.baseG}G</span>
+      </div>
+    `;
+    div.onclick = () => {
+      if (b.used || state.phase !== 'PLAYER_SELECT') return;
+      state.selectedBakuIndex = idx;
+      renderDeckUI();
+    };
+    container.appendChild(div);
+  });
+}
+
+function updateScoreUI() {
+  document.getElementById('player-score-text').textContent = `Карты ворот: ${state.playerScore} / 3`;
+  document.getElementById('enemy-score-text').textContent = `Карты ворот: ${state.enemyScore} / 3`;
+  const pDots = document.getElementById('player-dots').children;
+  const eDots = document.getElementById('enemy-dots').children;
+  for (let i = 0; i < 3; i++) {
+    pDots[i].className = 'dot' + (i < state.playerScore ? ' won-player' : '');
+    eDots[i].className = 'dot' + (i < state.enemyScore ? ' won-enemy' : '');
+  }
+}
+
+function setStatus(title, sub) {
+  document.getElementById('status-title').textContent = title;
+  document.getElementById('status-sub').textContent = sub;
+}
+
+function spawnParticles(x, y, color, count = 24) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 1.5 + Math.random() * 4.5;
+    state.particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 1,
+      life: 1,
+      decay: 0.02 + Math.random() * 0.025,
+      size: 2.5 + Math.random() * 4,
+      color
+    });
+  }
+}
+
+function launchThrow(side, baku, card) {
+  const startGX = side === 'player' ? -0.4 : 0.4;
+  const startGY = side === 'player' ? 1.85 : -1.75;
+  const offsetX = side === 'player' ? -0.22 : 0.22;
+  state.projectiles.push({
+    side,
+    baku,
+    cardId: card.id,
+    sx: startGX, sy: startGY,
+    tx: card.gx + offsetX, ty: card.gy + 0.02,
+    t: 0,
+    trail: []
+  });
+}
+
+canvas.addEventListener('mousemove', (e) => {
+  if (state.phase !== 'PLAYER_SELECT') {
+    state.hoveredCardId = null;
+    return;
+  }
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  let found = null;
+  for (const card of state.cards) {
+    if (!card.active) continue;
+    const alreadyHasPlayer = state.occupants.some(o => o.cardId === card.id && o.side === 'player');
+    if (alreadyHasPlayer) continue;
+    const p = project3D(card.gx, card.gy, 0);
+    const hw = 105 * p.scale;
+    const hh = 68 * p.scale;
+    if (Math.abs(mx - p.x) <= hw && Math.abs(my - p.y) <= hh) {
+      found = card.id;
+      break;
+    }
+  }
+  state.hoveredCardId = found;
+});
+
+canvas.addEventListener('click', () => {
+  if (state.phase !== 'PLAYER_SELECT' || state.hoveredCardId === null) return;
+  let baku = PLAYER_ROSTER[state.selectedBakuIndex];
+  if (!baku || baku.used) {
+    const nextIdx = PLAYER_ROSTER.findIndex(b => !b.used);
+    if (nextIdx === -1) return;
+    state.selectedBakuIndex = nextIdx;
+    baku = PLAYER_ROSTER[nextIdx];
+  }
+  const card = state.cards.find(c => c.id === state.hoveredCardId);
+  if (!card || !card.active) return;
+
+  baku.used = true;
+  state.phase = 'THROWING';
+  state.hoveredCardId = null;
+  renderDeckUI();
+  setStatus(`Бросок: ${baku.name}!`, 'Сфера летит на карту ворот...');
+  launchThrow('player', baku, card);
+});
+
+function handleLanding(proj) {
+  const p = project3D(proj.tx, proj.ty, 0);
+  const attr = ATTRIBUTES[proj.baku.attr];
+  spawnParticles(p.x, p.y, attr.color, 30);
+
+  state.occupants.push({
+    cardId: proj.cardId,
+    side: proj.side,
+    baku: proj.baku,
+    state: 'open',
+    anim: 0
+  });
+
+  const onSameCard = state.occupants.filter(o => o.cardId === proj.cardId);
+  if (onSameCard.length >= 2) {
+    startBattle(proj.cardId, onSameCard);
+    return;
+  }
+
+  if (proj.side === 'player') {
+    state.phase = 'ENEMY_TURN';
+    setStatus('Ход соперника...', 'ИИ выбирает карту ворот для броска');
+    setTimeout(enemyTurn, 950);
+  } else {
+    prepareNextPlayerTurn();
+  }
+}
+
+function enemyTurn() {
+  if (state.phase !== 'ENEMY_TURN') return;
+  let enemyBaku = ENEMY_ROSTER.find(b => !b.used);
+  if (!enemyBaku) {
+    ENEMY_ROSTER.forEach(b => b.used = false);
+    enemyBaku = ENEMY_ROSTER[0];
+  }
+  enemyBaku.used = true;
+
+  const activeCards = state.cards.filter(c => c.active && !state.occupants.some(o => o.cardId === c.id && o.side === 'enemy'));
+  const playerOccupied = activeCards.filter(c => state.occupants.some(o => o.cardId === c.id && o.side === 'player'));
+  const targetCard = (playerOccupied.length > 0 && Math.random() < 0.72)
+    ? playerOccupied[Math.floor(Math.random() * playerOccupied.length)]
+    : activeCards[Math.floor(Math.random() * activeCards.length)];
+
+  setStatus(`Соперник бросает: ${enemyBaku.name}!`, 'Вражеская сфера выходит на арену');
+  launchThrow('enemy', enemyBaku, targetCard);
+}
+
+function prepareNextPlayerTurn() {
+  if (PLAYER_ROSTER.every(b => b.used)) {
+    PLAYER_ROSTER.forEach(b => b.used = false);
+  }
+  const nextIdx = PLAYER_ROSTER.findIndex(b => !b.used);
+  state.selectedBakuIndex = nextIdx;
+  state.phase = 'PLAYER_SELECT';
+  renderDeckUI();
+  setStatus('Ваш ход: выберите бакугана и карту ворот', 'Наведите курсор на любую активную карту на поле');
+}
+
+function startBattle(cardId, fighters) {
+  state.phase = 'BATTLE';
+  const card = state.cards.find(c => c.id === cardId);
+  const playerFighter = fighters.find(f => f.side === 'player');
+  const enemyFighter = fighters.find(f => f.side === 'enemy');
+
+  // При появлении духов 3D-модельки бакуганов исчезают
+  fighters.forEach(f => {
+    f.state = 'spirit';
+    f.anim = 0;
+    const pos = project3D(card.gx + (f.side === 'player' ? -0.22 : 0.22), card.gy, 45);
+    spawnParticles(pos.x, pos.y, ATTRIBUTES[f.baku.attr].glow, 40);
+  });
+
+  setStatus('БИТВА НА КАРТЕ ВОРОТ!', 'Призваны духи стихий — сравнение уровня G');
+
+  const pBonus = card.bonuses[playerFighter.baku.attr] || 0;
+  const eBonus = card.bonuses[enemyFighter.baku.attr] || 0;
+  const pTotal = playerFighter.baku.baseG + pBonus;
+  const eTotal = enemyFighter.baku.baseG + eBonus;
+
+  const pAttr = ATTRIBUTES[playerFighter.baku.attr];
+  const eAttr = ATTRIBUTES[enemyFighter.baku.attr];
+
+  document.getElementById('p-baku-name').textContent = playerFighter.baku.name;
+  document.getElementById('p-baku-attr').textContent = pAttr.name;
+  document.getElementById('p-baku-g').textContent = `${playerFighter.baku.baseG}G`;
+  document.getElementById('p-baku-g').style.color = pAttr.glow;
+  document.getElementById('p-baku-bonus').textContent = '';
+
+  document.getElementById('e-baku-name').textContent = enemyFighter.baku.name;
+  document.getElementById('e-baku-attr').textContent = eAttr.name;
+  document.getElementById('e-baku-g').textContent = `${enemyFighter.baku.baseG}G`;
+  document.getElementById('e-baku-g').style.color = eAttr.glow;
+  document.getElementById('e-baku-bonus').textContent = '';
+
+  const banner = document.getElementById('battle-result-banner');
+  banner.textContent = 'Активация бонусов карты ворот...';
+  banner.style.color = '#e2e8f0';
+
+  const overlay = document.getElementById('battle-overlay');
+  overlay.classList.add('active');
+
+  setTimeout(() => {
+    document.getElementById('p-baku-bonus').textContent = `+${pBonus}G (Карта ворот)`;
+    document.getElementById('e-baku-bonus').textContent = `+${eBonus}G (Карта ворот)`;
+    document.getElementById('p-baku-g').textContent = `${pTotal}G`;
+    document.getElementById('e-baku-g').textContent = `${eTotal}G`;
+
+    const playerWins = pTotal >= eTotal;
+    const loser = playerWins ? enemyFighter : playerFighter;
+    const winner = playerWins ? playerFighter : enemyFighter;
+
+    const lPos = project3D(card.gx + (loser.side === 'player' ? -0.22 : 0.22), card.gy, 50);
+    spawnParticles(lPos.x, lPos.y, '#ffffff', 45);
+    state.occupants = state.occupants.filter(o => o !== loser);
+
+    if (playerWins) {
+      state.playerScore++;
+      banner.textContent = `Побеждает ${winner.baku.name} (${pTotal}G > ${eTotal}G)!`;
+      banner.style.color = '#38bdf8';
+    } else {
+      state.enemyScore++;
+      banner.textContent = `Побеждает ${winner.baku.name} (${eTotal}G > ${pTotal}G)!`;
+      banner.style.color = '#fb7185';
+    }
+    updateScoreUI();
+  }, 1300);
+
+  setTimeout(() => {
+    overlay.classList.remove('active');
+
+    // Карта ворот, на которой произошёл бой, исчезает с поля
+    const cPos = project3D(card.gx, card.gy, 0);
+    spawnParticles(cPos.x, cPos.y, '#38bdf8', 50);
+    card.active = false;
+    state.occupants = state.occupants.filter(o => o.cardId !== cardId);
+
+    if (state.playerScore >= 3 || state.enemyScore >= 3 || state.cards.every(c => !c.active)) {
+      finishGame();
+    } else {
+      prepareNextPlayerTurn();
+    }
+  }, 3400);
+}
+
+function finishGame() {
+  state.phase = 'GAMEOVER';
+  const won = state.playerScore >= state.enemyScore;
+  document.getElementById('gameover-title').textContent = won ? 'Победа в матче!' : 'Поражение';
+  document.getElementById('gameover-title').style.color = won ? '#38bdf8' : '#fb7185';
+  document.getElementById('gameover-desc').textContent = `Итоговый счёт — Игрок: ${state.playerScore} | Соперник: ${state.enemyScore}`;
+  document.getElementById('modal-gameover').classList.add('show');
+}
+
+function resetGame() {
+  PLAYER_ROSTER.forEach(b => b.used = false);
+  ENEMY_ROSTER.forEach(b => b.used = false);
+  state.playerScore = 0;
+  state.enemyScore = 0;
+  state.occupants = [];
+  state.projectiles = [];
+  state.particles = [];
+  state.cards = createGateCards();
+  state.selectedBakuIndex = 0;
+  state.phase = 'PLAYER_SELECT';
+  document.getElementById('modal-gameover').classList.remove('show');
+  updateScoreUI();
+  renderDeckUI();
+  setStatus('Выберите бакугана и кликните по карте ворот', 'Наведите курсор на карту на арене для броска');
+}
+
+function drawArena() {
+  const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+  bg.addColorStop(0, '#13203c');
+  bg.addColorStop(0.55, '#090f1e');
+  bg.addColorStop(1, '#04060d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Голографическая сетка арены
+  ctx.save();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+  ctx.lineWidth = 1;
+  for (let gx = -2.4; gx <= 2.4; gx += 0.4) {
+    const p1 = project3D(gx, -1.5, 0);
+    const p2 = project3D(gx, 1.5, 0);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+  for (let gy = -1.5; gy <= 1.5; gy += 0.3) {
+    const p1 = project3D(-2.4, gy, 0);
+    const p2 = project3D(2.4, gy, 0);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+
+  // Внешнее неоновое кольцо арены
+  const c = project3D(0, 0, 0);
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(c.x, c.y, Math.min(W * 0.46, 560), Math.min(H * 0.38, 265), 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawGateCards() {
+  for (const card of state.cards) {
+    if (!card.active) continue;
+    const p = project3D(card.gx, card.gy, 0);
+    const hw = 104 * p.scale;
+    const hh = 66 * p.scale;
+    const skew = 16 * p.scale;
+    const isHovered = state.hoveredCardId === card.id;
+
+    ctx.save();
+    // Тень карты
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.beginPath();
+    ctx.moveTo(p.x - hw + skew, p.y - hh + 8);
+    ctx.lineTo(p.x + hw - skew, p.y - hh + 8);
+    ctx.lineTo(p.x + hw + skew, p.y + hh + 8);
+    ctx.lineTo(p.x - hw - skew, p.y + hh + 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Поверхность карты
+    const grad = ctx.createLinearGradient(p.x, p.y - hh, p.x, p.y + hh);
+    grad.addColorStop(0, isHovered ? '#1e3a5f' : '#13233f');
+    grad.addColorStop(1, isHovered ? '#0f294a' : '#0b1528');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = isHovered ? '#38bdf8' : 'rgba(125, 211, 252, 0.55)';
+    ctx.lineWidth = isHovered ? 3.5 : 2;
+    if (isHovered) {
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 22;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(p.x - hw + skew, p.y - hh);
+    ctx.lineTo(p.x + hw - skew, p.y - hh);
+    ctx.lineTo(p.x + hw + skew, p.y + hh);
+    ctx.lineTo(p.x - hw - skew, p.y + hh);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Внутренний энергетический контур
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, hw * 0.52, hh * 0.55, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Подпись бонуса активного выбранного бакугана
+    const selBaku = PLAYER_ROSTER[state.selectedBakuIndex];
+    if (selBaku && !selBaku.used) {
+      const bVal = card.bonuses[selBaku.attr];
+      ctx.fillStyle = isHovered ? '#fde047' : 'rgba(226, 232, 240, 0.78)';
+      ctx.font = `bold ${Math.round(12 * p.scale)}px Segoe UI`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`+${bVal}G (${ATTRIBUTES[selBaku.attr].name})`, p.x, p.y + hh - 10 * p.scale);
+    }
+    ctx.restore();
+  }
+}
+
+function draw3DSphere(x, y, radius, attrKey, spin = 0) {
+  const attr = ATTRIBUTES[attrKey];
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Тень под сферой
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(0, radius * 0.95, radius * 0.95, radius * 0.35, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Объёмный корпус сферы
+  const grad = ctx.createRadialGradient(-radius * 0.35, -radius * 0.35, radius * 0.1, 0, 0, radius);
+  grad.addColorStop(0, attr.glow);
+  grad.addColorStop(0.45, attr.color);
+  grad.addColorStop(1, attr.dark);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Механические линии стыков створок
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, radius * 0.96, radius * 0.32, spin, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.45, spin, spin + Math.PI);
+  ctx.stroke();
+
+  // Светящееся ядро в центре
+  ctx.fillStyle = '#fff';
+  ctx.shadowColor = attr.glow;
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// Объёмная 3D-модель раскрытого бакугана (исчезает при появлении духа)
+function drawOpenBakugan3D(x, y, scale, attrKey, facing, anim) {
+  const attr = ATTRIBUTES[attrKey];
+  const s = scale * Math.min(1, anim * 1.4);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(facing * s, s);
+
+  // Тень на карте
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 30, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Раскрытые боковые крылья-створки
+  ctx.fillStyle = attr.dark;
+  ctx.strokeStyle = attr.glow;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-4, -14);
+  ctx.lineTo(-34, -34);
+  ctx.lineTo(-26, -8);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Нижняя база-корпус
+  const bodyGrad = ctx.createLinearGradient(-16, -24, 16, 4);
+  bodyGrad.addColorStop(0, attr.glow);
+  bodyGrad.addColorStop(0.5, attr.color);
+  bodyGrad.addColorStop(1, attr.dark);
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-16, 2);
+  ctx.lineTo(-12, -20);
+  ctx.lineTo(10, -22);
+  ctx.lineTo(16, 2);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Голова и рог, направленные на противника (вправо в локальных координатах)
+  ctx.fillStyle = attr.color;
+  ctx.beginPath();
+  ctx.moveTo(6, -20);
+  ctx.lineTo(26, -28);
+  ctx.lineTo(22, -14);
+  ctx.lineTo(8, -12);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Светящийся глаз
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath();
+  ctx.arc(17, -21, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// Высокополигональный энергетический дух бакугана (заменяет модельку при появлении)
+function drawHighPolySpirit(x, y, scale, attrKey, facing, shape, time) {
+  const attr = ATTRIBUTES[attrKey];
+  const hover = Math.sin(time * 3.5) * 6;
+  ctx.save();
+  ctx.translate(x, y - 48 * scale + hover);
+  ctx.scale(facing * scale, scale);
+
+  // Энергетическая аура позади духа
+  const aura = ctx.createRadialGradient(0, -20, 6, 0, -20, 88);
+  aura.addColorStop(0, attr.glow);
+  aura.addColorStop(0.45, attr.color + '88');
+  aura.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, -20, 88, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Высокополигональная фасеточная геометрия (многослойные полигоны с градиентами)
+  const facets = shape === 'golem' ? [
+    { pts: [[-28, 25], [-36, -15], [-12, -45], [0, 10]], c: attr.dark },
+    { pts: [[-12, -45], [14, -52], [22, -10], [0, 10]], c: attr.color },
+    { pts: [[14, -52], [38, -22], [30, 18], [22, -10]], c: attr.glow },
+    { pts: [[-28, 25], [0, 10], [30, 18], [4, 42]], c: attr.color },
+    { pts: [[10, -56], [34, -66], [26, -42]], c: '#ffffff' }
+  ] : [
+    // Крылья (многополигональные секции)
+    { pts: [[-8, -22], [-58, -68], [-44, -34]], c: attr.glow },
+    { pts: [[-8, -22], [-44, -34], [-52, -8]], c: attr.color },
+    { pts: [[-8, -22], [-52, -8], [-28, 6]], c: attr.dark },
+    // Торс и грудная пластина
+    { pts: [[-14, 24], [-18, -26], [8, -32], [14, 14]], c: attr.color },
+    { pts: [[-18, -26], [8, -32], [2, -8]], c: attr.glow },
+    { pts: [[-14, 24], [2, -8], [14, 14], [0, 44]], c: attr.dark },
+    // Шея и драконья/звериная голова лицом к сопернику
+    { pts: [[6, -28], [22, -56], [32, -44], [14, -18]], c: attr.color },
+    { pts: [[22, -56], [48, -50], [32, -44]], c: attr.glow },
+    { pts: [[32, -44], [46, -36], [24, -34]], c: attr.dark },
+    // Рога и гребень
+    { pts: [[20, -55], [6, -78], [26, -52]], c: '#ffffff' }
+  ];
+
+  for (const f of facets) {
+    ctx.fillStyle = f.c;
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(f.pts[0][0], f.pts[0][1]);
+    for (let i = 1; i < f.pts.length; i++) {
+      ctx.lineTo(f.pts[i][0], f.pts[i][1]);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Светящийся глаз духа
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = '#ffffff';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.arc(31, -48, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function updateAndDraw() {
+  state.time += 0.016;
+  drawArena();
+  drawGateCards();
+
+  // Обновление и отрисовка летящих сфер
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const pr = state.projectiles[i];
+    pr.t += 0.028;
+    const t = Math.min(1, pr.t);
+    const gx = pr.sx + (pr.tx - pr.sx) * t;
+    const gy = pr.sy + (pr.ty - pr.sy) * t;
+    const gz = Math.sin(t * Math.PI) * 145;
+    const p = project3D(gx, gy, gz);
+
+    pr.trail.push({ x: p.x, y: p.y });
+    if (pr.trail.length > 14) pr.trail.shift();
+
+    const attr = ATTRIBUTES[pr.baku.attr];
+    for (let k = 0; k < pr.trail.length; k++) {
+      const pt = pr.trail[k];
+      const alpha = (k / pr.trail.length) * 0.55;
+      ctx.fillStyle = attr.glow + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, (k / pr.trail.length) * 14 * p.scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    draw3DSphere(p.x, p.y, 18 * p.scale, pr.baku.attr, pr.t * 14);
+
+    if (t >= 1) {
+      state.projectiles.splice(i, 1);
+      handleLanding(pr);
+    }
+  }
+
+  // Сортировка объектов на карте по глубине Y
+  const sortedOcc = [...state.occupants].sort((a, b) => {
+    const ca = state.cards.find(c => c.id === a.cardId);
+    const cb = state.cards.find(c => c.id === b.cardId);
+    return (ca ? ca.gy : 0) - (cb ? cb.gy : 0);
+  });
+
+  for (const occ of sortedOcc) {
+    const card = state.cards.find(c => c.id === occ.cardId);
+    if (!card || !card.active) continue;
+    occ.anim = Math.min(1, occ.anim + 0.04);
+
+    const sameCard = state.occupants.filter(o => o.cardId === occ.cardId);
+    // Если два бакугана на одной карте — стоят строго лицом друг к другу
+    const offsetX = occ.side === 'player' ? -0.25 : 0.25;
+    const facing = occ.side === 'player' ? 1 : -1;
+    const p = project3D(card.gx + offsetX, card.gy, 0);
+
+    if (occ.state === 'open') {
+      drawOpenBakugan3D(p.x, p.y, p.scale * 1.15, occ.baku.attr, facing, occ.anim);
+    } else if (occ.state === 'spirit') {
+      // Моделька бакугана скрыта, отображается только высокополигональный дух
+      drawHighPolySpirit(p.x, p.y, p.scale * 1.15, occ.baku.attr, facing, occ.baku.shape, state.time);
+    }
+
+    // Подпись G над бойцом на поле
+    if (sameCard.length < 2) {
+      ctx.save();
+      ctx.fillStyle = ATTRIBUTES[occ.baku.attr].glow;
+      ctx.font = `bold ${Math.round(13 * p.scale)}px Segoe UI`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`${occ.baku.name} (${occ.baku.baseG}G)`, p.x, p.y - 44 * p.scale);
+      ctx.restore();
+    }
+  }
+
+  // Частицы эффектов
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const pt = state.particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.life -= pt.decay;
+    if (pt.life <= 0) {
+      state.particles.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.globalAlpha = pt.life;
+    ctx.fillStyle = pt.color;
+    ctx.shadowColor = pt.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(updateAndDraw);
+}
+
+state.cards = createGateCards();
+updateScoreUI();
+renderDeckUI();
+updateAndDraw();
+</script>
+</body>
+</html>
