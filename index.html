@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BakuArena 3D — WebGL Edition</title>
+<title>BakuArena 3D</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   body {
@@ -19,7 +19,10 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    cursor: pointer;
+    cursor: grab;
+  }
+  #canvas-container:active {
+    cursor: grabbing;
   }
   #ui-layer {
     position: absolute;
@@ -266,11 +269,15 @@
     left: 50%;
     transform: translateX(-50%);
     font-size: 12px;
-    color: rgba(148, 163, 184, 0.7);
+    color: rgba(148, 163, 184, 0.85);
+    background: rgba(15, 23, 42, 0.65);
+    padding: 4px 14px;
+    border-radius: 999px;
     pointer-events: none;
   }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
 <div id="canvas-container"></div>
@@ -286,8 +293,8 @@
     </div>
 
     <div class="banner-center">
-      <div id="status-title">Выберите бакугана и кликните по 3D-карте ворот</div>
-      <div id="status-sub">Зажмите правую кнопку мыши для вращения камеры вокруг арены</div>
+      <div id="status-title">Выберите бакугана и кликните по карте ворот</div>
+      <div id="status-sub">Перетаскивайте экран мышью (ЛКМ/ПКМ) или пальцем для вращения камеры вокруг арены</div>
     </div>
 
     <div class="score-box enemy">
@@ -316,7 +323,7 @@
     <div id="battle-result-banner">Сравнение уровня G...</div>
   </div>
 
-  <div class="hint-camera">ЛКМ по карте — бросить бакугана • ПКМ / перетаскивание — обзор арены</div>
+  <div class="hint-camera">Клик по карте — бросок • Перетаскивание мышью — вращение вокруг арены • Колёсико — масштаб</div>
   <div class="bottom-hud" id="deck-container"></div>
 </div>
 
@@ -350,26 +357,14 @@ const ENEMY_ROSTER = [
   { id: 'e3', name: 'Горем',     attr: 'subterra', baseG: 550, shape: 'golem',  used: false }
 ];
 
-// --- THREE.JS СЦЕНА И КАМЕРА ---
+// --- THREE.JS СЦЕНА, КАМЕРА И ORBIT CONTROLS ---
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x040711);
-scene.fog = new THREE.FogExp2(0x040711, 0.018);
+scene.background = new THREE.Color(0x050914);
+scene.fog = new THREE.FogExp2(0x050914, 0.015);
 
-const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 200);
-let camAngle = 0;
-let camHeight = 16.5;
-let camRadius = 21.5;
-
-function updateCameraPosition() {
-  camera.position.set(
-    Math.sin(camAngle) * camRadius,
-    camHeight,
-    Math.cos(camAngle) * camRadius
-  );
-  camera.lookAt(0, 0.5, 0);
-}
-updateCameraPosition();
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(0, 16.5, 21.5);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -377,8 +372,18 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.18;
 container.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.maxPolarAngle = Math.PI * 0.46;
+controls.minPolarAngle = 0.22;
+controls.minDistance = 10;
+controls.maxDistance = 36;
+controls.target.set(0, 0.6, 0);
+controls.update();
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -387,77 +392,73 @@ window.addEventListener('resize', () => {
 });
 
 // --- ОСВЕЩЕНИЕ ---
-const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x0f172a, 0.85);
+const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.9);
 scene.add(hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
-dirLight.position.set(12, 24, 14);
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
+dirLight.position.set(12, 26, 14);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.width = 2048;
 dirLight.shadow.mapSize.height = 2048;
 dirLight.shadow.camera.near = 2;
-dirLight.shadow.camera.far = 60;
-const d = 18;
+dirLight.shadow.camera.far = 65;
+const d = 19;
 dirLight.shadow.camera.left = -d;
 dirLight.shadow.camera.right = d;
 dirLight.shadow.camera.top = d;
 dirLight.shadow.camera.bottom = -d;
 scene.add(dirLight);
 
-const rimLight1 = new THREE.PointLight(0x38bdf8, 1.6, 40);
-rimLight1.position.set(-14, 8, -10);
+const rimLight1 = new THREE.PointLight(0x38bdf8, 1.7, 45);
+rimLight1.position.set(-15, 9, -12);
 scene.add(rimLight1);
 
-const rimLight2 = new THREE.PointLight(0xf43f5e, 1.4, 40);
-rimLight2.position.set(14, 8, 10);
+const rimLight2 = new THREE.PointLight(0xf43f5e, 1.5, 45);
+rimLight2.position.set(15, 9, 12);
 scene.add(rimLight2);
 
 // --- 3D АРЕНА ---
 const arenaGroup = new THREE.Group();
 scene.add(arenaGroup);
 
-// Основной диск арены
-const platformGeo = new THREE.CylinderGeometry(16.5, 17.5, 0.8, 64);
+const platformGeo = new THREE.CylinderGeometry(17.5, 18.5, 0.85, 72);
 const platformMat = new THREE.MeshStandardMaterial({
   color: 0x0b1326,
   metalness: 0.72,
-  roughness: 0.28
+  roughness: 0.26
 });
 const platform = new THREE.Mesh(platformGeo, platformMat);
-platform.position.y = -0.4;
+platform.position.y = -0.425;
 platform.receiveShadow = true;
 arenaGroup.add(platform);
 
-// Светящийся неоновый обод арены
-const ringGeo = new THREE.TorusGeometry(16.6, 0.14, 16, 96);
+const ringGeo = new THREE.TorusGeometry(17.6, 0.15, 16, 96);
 const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
 const outerRing = new THREE.Mesh(ringGeo, ringMat);
 outerRing.rotation.x = Math.PI / 2;
 outerRing.position.y = 0.04;
 arenaGroup.add(outerRing);
 
-const innerRingGeo = new THREE.TorusGeometry(10.5, 0.06, 12, 80);
+const innerRingGeo = new THREE.TorusGeometry(11.5, 0.06, 12, 80);
 const innerRingMat = new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.55 });
 const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
 innerRing.rotation.x = Math.PI / 2;
 innerRing.position.y = 0.03;
 arenaGroup.add(innerRing);
 
-// Голографическая сетка на поверхности арены
-const gridHelper = new THREE.PolarGridHelper(16.2, 16, 8, 64, 0x38bdf8, 0x1e3a5f);
+const gridHelper = new THREE.PolarGridHelper(17.2, 16, 8, 64, 0x38bdf8, 0x1e3a5f);
 gridHelper.position.y = 0.02;
 gridHelper.material.transparent = true;
-gridHelper.material.opacity = 0.25;
+gridHelper.material.opacity = 0.24;
 arenaGroup.add(gridHelper);
 
-// --- ГЕНЕРАЦИЯ ТЕКСТУРЫ КАРТЫ ВОРОТ ---
+// --- ТЕКСТУРА КАРТЫ ВОРОТ ---
 function createCardTexture(bonuses, selectedAttr, isHovered) {
   const cvs = document.createElement('canvas');
   cvs.width = 512;
   cvs.height = 720;
   const c = cvs.getContext('2d');
 
-  // Металлическая основа карты
   const grad = c.createLinearGradient(0, 0, 512, 720);
   grad.addColorStop(0, isHovered ? '#1e3a8a' : '#0f172a');
   grad.addColorStop(0.5, isHovered ? '#1d4ed8' : '#1e293b');
@@ -465,27 +466,24 @@ function createCardTexture(bonuses, selectedAttr, isHovered) {
   c.fillStyle = grad;
   c.fillRect(0, 0, 512, 720);
 
-  // Золотая/неоновая рамка
   c.strokeStyle = isHovered ? '#38bdf8' : '#eab308';
-  c.lineWidth = isHovered ? 22 : 16;
+  c.lineWidth = isHovered ? 24 : 18;
   c.strokeRect(18, 18, 476, 684);
 
-  // Центральный энергетический круг
-  c.strokeStyle = isHovered ? '#7dd3fc' : 'rgba(250, 204, 21, 0.65)';
+  c.strokeStyle = isHovered ? '#7dd3fc' : 'rgba(250, 204, 21, 0.7)';
   c.lineWidth = 8;
   c.beginPath();
   c.arc(256, 360, 155, 0, Math.PI * 2);
   c.stroke();
 
   c.beginPath();
-  c.arc(256, 360, 110, 0, Math.PI * 2);
+  c.arc(256, 360, 108, 0, Math.PI * 2);
   c.stroke();
 
-  // Отображение бонуса для текущего выбранного бакугана
   if (selectedAttr) {
     const attrObj = ATTRIBUTES[selectedAttr];
     const bVal = bonuses[selectedAttr] || 0;
-    c.fillStyle = 'rgba(0,0,0,0.68)';
+    c.fillStyle = 'rgba(0,0,0,0.72)';
     c.fillRect(46, 540, 420, 110);
     c.strokeStyle = attrObj.css;
     c.lineWidth = 5;
@@ -506,99 +504,141 @@ function createCardTexture(bonuses, selectedAttr, isHovered) {
   return tex;
 }
 
-// --- СОЗДАНИЕ 3D-МОДЕЛЕЙ СФЕР, РАСКРЫТЫХ БАКУГАНОВ И ВЫСОКОПОЛИГОНАЛЬНЫХ ДУХОВ ---
+// --- СФЕРА ДО БРОСКА И В ПОЛЁТЕ ---
 function createClosedSphere3D(attrKey) {
   const attr = ATTRIBUTES[attrKey];
   const group = new THREE.Group();
 
-  // Основной корпус сферы (высокая детализация)
-  const coreGeo = new THREE.SphereGeometry(0.68, 48, 48);
+  const coreGeo = new THREE.SphereGeometry(0.72, 48, 48);
   const coreMat = new THREE.MeshStandardMaterial({
     color: attr.hex,
     metalness: 0.55,
-    roughness: 0.22,
+    roughness: 0.2,
     emissive: attr.darkHex,
-    emissiveIntensity: 0.45
+    emissiveIntensity: 0.5
   });
   const core = new THREE.Mesh(coreGeo, coreMat);
   core.castShadow = true;
   group.add(core);
 
-  // Механические швы (кольца-створки)
   const seamMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.2 });
-  const seam1 = new THREE.Mesh(new THREE.TorusGeometry(0.685, 0.025, 16, 64), seamMat);
-  const seam2 = new THREE.Mesh(new THREE.TorusGeometry(0.685, 0.025, 16, 64), seamMat);
+  const seam1 = new THREE.Mesh(new THREE.TorusGeometry(0.725, 0.028, 16, 64), seamMat);
+  const seam2 = new THREE.Mesh(new THREE.TorusGeometry(0.725, 0.028, 16, 64), seamMat);
   seam2.rotation.y = Math.PI / 2;
   group.add(seam1, seam2);
 
-  // Светящееся ядро стихии на полюсе
   const gem = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.22, 2),
+    new THREE.OctahedronGeometry(0.24, 2),
     new THREE.MeshBasicMaterial({ color: attr.glowHex })
   );
-  gem.position.z = 0.62;
+  gem.position.z = 0.65;
   group.add(gem);
 
   return group;
 }
 
-// Объёмная 3D-модель раскрытого бакугана (исчезает при появлении духа)
+// --- РАСКРЫТАЯ 3D-МОДЕЛЬ БАКУГАНА НА КАРТЕ (МЕХАНИЧЕСКАЯ СФЕРА С КРЫЛЬЯМИ, ГОЛОВОЙ И ЛАПАМИ) ---
 function createOpenBakugan3D(attrKey) {
   const attr = ATTRIBUTES[attrKey];
   const group = new THREE.Group();
 
-  const bodyMat = new THREE.MeshStandardMaterial({
+  const shellMat = new THREE.MeshStandardMaterial({
     color: attr.hex,
-    metalness: 0.6,
-    roughness: 0.25,
+    metalness: 0.62,
+    roughness: 0.22,
     emissive: attr.darkHex,
-    emissiveIntensity: 0.4
+    emissiveIntensity: 0.42
   });
-  const trimMat = new THREE.MeshStandardMaterial({
+  const innerMat = new THREE.MeshStandardMaterial({
     color: attr.glowHex,
-    metalness: 0.4,
-    roughness: 0.2,
+    metalness: 0.45,
+    roughness: 0.25,
     emissive: attr.hex,
-    emissiveIntensity: 0.35
+    emissiveIntensity: 0.45
+  });
+  const darkMetalMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    metalness: 0.85,
+    roughness: 0.2
   });
 
-  // Нижняя сферическая база
-  const base = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 24, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.65), bodyMat);
-  base.position.y = 0.55;
-  base.castShadow = true;
-  group.add(base);
+  // Нижняя раскрытая полусфера корпуса
+  const lowerShell = new THREE.Mesh(
+    new THREE.SphereGeometry(0.68, 36, 24, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58),
+    shellMat
+  );
+  lowerShell.position.y = 0.68;
+  lowerShell.castShadow = true;
+  group.add(lowerShell);
 
-  // Раскрытые боковые крылья-створки
-  const wingGeo = new THREE.ConeGeometry(0.45, 1.35, 6);
-  const leftWing = new THREE.Mesh(wingGeo, trimMat);
-  leftWing.position.set(-0.78, 1.05, -0.1);
-  leftWing.rotation.z = 0.85;
-  leftWing.rotation.x = -0.25;
-  leftWing.castShadow = true;
+  // Светящееся внутреннее ядро
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 2), innerMat);
+  core.position.set(0, 0.82, 0.08);
+  group.add(core);
 
-  const rightWing = new THREE.Mesh(wingGeo, trimMat);
-  rightWing.position.set(0.78, 1.05, -0.1);
-  rightWing.rotation.z = -0.85;
-  rightWing.rotation.x = -0.25;
-  rightWing.castShadow = true;
-  group.add(leftWing, rightWing);
+  // Откинутая назад верхняя створка-спина
+  const backShell = new THREE.Mesh(
+    new THREE.SphereGeometry(0.64, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.45),
+    shellMat
+  );
+  backShell.position.set(0, 1.05, -0.45);
+  backShell.rotation.x = -0.85;
+  backShell.castShadow = true;
+  group.add(backShell);
 
-  // Голова и рог, смотрящие строго вперёд (+Z)
-  const head = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 8), bodyMat);
-  head.rotation.x = Math.PI * 0.38;
-  head.position.set(0, 1.18, 0.55);
+  // Раскрытые боковые крылья-створки с рельефными пластинами
+  for (const side of [-1, 1]) {
+    const wingGroup = new THREE.Group();
+    const mainWing = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.14, 0.58), shellMat);
+    mainWing.position.set(side * 0.62, 0, 0);
+    mainWing.castShadow = true;
+
+    const wingTip = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.85, 5), innerMat);
+    wingTip.rotation.z = -side * Math.PI * 0.5;
+    wingTip.position.set(side * 1.38, 0, 0);
+    wingTip.castShadow = true;
+
+    wingGroup.add(mainWing, wingTip);
+    wingGroup.position.set(side * 0.35, 1.08, -0.05);
+    wingGroup.rotation.z = side * 0.48;
+    wingGroup.rotation.y = -side * 0.22;
+    group.add(wingGroup);
+
+    // Передние когти-опоры
+    const claw = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 6), darkMetalMat);
+    claw.rotation.x = Math.PI * 0.42;
+    claw.position.set(side * 0.46, 0.25, 0.58);
+    claw.castShadow = true;
+    group.add(claw);
+  }
+
+  // Выдвинутая вперёд (+Z) шея и голова бакугана с рогом и глазами
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.55, 16), darkMetalMat);
+  neck.rotation.x = Math.PI * 0.28;
+  neck.position.set(0, 1.15, 0.42);
+  group.add(neck);
+
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.88, 8), shellMat);
+  head.rotation.x = Math.PI * 0.46;
+  head.position.set(0, 1.36, 0.78);
   head.castShadow = true;
   group.add(head);
 
-  const horn = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  const horn = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.55, 6), innerMat);
   horn.rotation.x = Math.PI * 0.25;
-  horn.position.set(0, 1.48, 0.68);
+  horn.position.set(0, 1.62, 0.88);
   group.add(horn);
+
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    eye.position.set(side * 0.16, 1.4, 0.84);
+    group.add(eye);
+  }
 
   return group;
 }
 
-// Высокополигональный 3D-дух бакугана (появляется вместо модельки во время боя)
+// --- ВЫСОКОПОЛИГОНАЛЬНЫЙ ДУХ БАКУГАНА (ПОЯВЛЯЕТСЯ ВМЕСТО МОДЕЛЬКИ ВО ВРЕМЯ БОЯ) ---
 function createHighPolySpirit3D(attrKey, shape) {
   const attr = ATTRIBUTES[attrKey];
   const group = new THREE.Group();
@@ -607,9 +647,8 @@ function createHighPolySpirit3D(attrKey, shape) {
     color: attr.hex,
     emissive: attr.hex,
     emissiveIntensity: 0.65,
-    metalness: 0.2,
+    metalness: 0.25,
     roughness: 0.15,
-    transmission: 0.25,
     transparent: true,
     opacity: 0.92,
     flatShading: false
@@ -621,65 +660,68 @@ function createHighPolySpirit3D(attrKey, shape) {
     opacity: 0.95
   });
 
-  // Высокополигональный скульптурный торс (гладкая геометрия с большим числом полигонов)
-  const torsoGeo = new THREE.TorusKnotGeometry(0.72, 0.28, 160, 32, 2, 3);
-  const torso = new THREE.Mesh(torsoGeo, spiritMat);
-  torso.position.y = 2.35;
-  torso.scale.set(0.95, 1.35, 0.85);
+  // Скульптурный высокополигональный торс и энергетический вихрь
+  const torso = new THREE.Mesh(new THREE.TorusKnotGeometry(0.76, 0.28, 180, 36, 2, 3), spiritMat);
+  torso.position.y = 2.55;
+  torso.scale.set(1.0, 1.4, 0.88);
   group.add(torso);
 
-  // Энергетическое ядро внутри груди духа
-  const innerCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 4), coreGlowMat);
-  innerCore.position.y = 2.45;
+  const innerCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.58, 4), coreGlowMat);
+  innerCore.position.y = 2.65;
   group.add(innerCore);
 
-  // Скульптурные изогнутые крылья/наплечники высокой полигональности (TubeGeometry по кривым)
+  // Скульптурные изогнутые крылья высокой детализации
   for (const side of [-1, 1]) {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * 0.35, 2.7, -0.1),
-      new THREE.Vector3(side * 1.45, 3.55, -0.45),
-      new THREE.Vector3(side * 2.45, 4.15, -0.2),
-      new THREE.Vector3(side * 2.1, 2.55, 0.15),
-      new THREE.Vector3(side * 0.9, 1.95, 0.1)
+      new THREE.Vector3(side * 0.35, 2.9, -0.1),
+      new THREE.Vector3(side * 1.55, 3.85, -0.45),
+      new THREE.Vector3(side * 2.65, 4.45, -0.2),
+      new THREE.Vector3(side * 2.25, 2.75, 0.15),
+      new THREE.Vector3(side * 0.95, 2.1, 0.1)
     ]);
-    const wingTube = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, 0.22, 24, false), spiritMat);
+    const wingTube = new THREE.Mesh(new THREE.TubeGeometry(curve, 110, 0.24, 24, false), spiritMat);
     group.add(wingTube);
 
     const subCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * 0.45, 2.5, -0.15),
-      new THREE.Vector3(side * 1.65, 2.85, -0.5),
-      new THREE.Vector3(side * 2.25, 1.85, -0.25)
+      new THREE.Vector3(side * 0.45, 2.7, -0.15),
+      new THREE.Vector3(side * 1.75, 3.05, -0.5),
+      new THREE.Vector3(side * 2.4, 1.95, -0.25)
     ]);
-    const subWing = new THREE.Mesh(new THREE.TubeGeometry(subCurve, 64, 0.14, 16, false), coreGlowMat);
+    const subWing = new THREE.Mesh(new THREE.TubeGeometry(subCurve, 72, 0.15, 18, false), coreGlowMat);
     group.add(subWing);
   }
 
-  // Высокополигональная шея и голова духа, обращённая к сопернику (+Z)
+  // Высокополигональная шея и голова духа, обращённая к противнику (+Z)
   const neckCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 3.05, 0.1),
-    new THREE.Vector3(0, 3.75, 0.45),
-    new THREE.Vector3(0, 4.15, 1.05)
+    new THREE.Vector3(0, 3.25, 0.1),
+    new THREE.Vector3(0, 4.0, 0.48),
+    new THREE.Vector3(0, 4.42, 1.15)
   ]);
-  const neck = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 64, 0.26, 24, false), spiritMat);
+  const neck = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 72, 0.28, 24, false), spiritMat);
   group.add(neck);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 48, 48), spiritMat);
-  head.scale.set(0.85, 0.8, 1.45);
-  head.position.set(0, 4.18, 1.25);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 48, 48), spiritMat);
+  head.scale.set(0.86, 0.82, 1.48);
+  head.position.set(0, 4.45, 1.35);
   group.add(head);
 
-  // Светящиеся глаза духа
-  for (const s of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 24, 24), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    eye.position.set(s * 0.22, 4.26, 1.52);
+  // Рога духа
+  for (const side of [-1, 1]) {
+    const hornCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.22, 4.65, 1.15),
+      new THREE.Vector3(side * 0.42, 5.15, 0.75),
+      new THREE.Vector3(side * 0.35, 5.55, 0.35)
+    ]);
+    const horn = new THREE.Mesh(new THREE.TubeGeometry(hornCurve, 48, 0.08, 16, false), coreGlowMat);
+    group.add(horn);
+
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 24), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    eye.position.set(side * 0.24, 4.52, 1.65);
     group.add(eye);
   }
 
-  // Восходящее энергетическое кольцо у основания духа
-  const auraRing = new THREE.Mesh(
-    new THREE.TorusGeometry(1.35, 0.05, 24, 96),
-    coreGlowMat
-  );
+  // Энергетический вихрь у основания
+  const auraRing = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.055, 24, 96), coreGlowMat);
   auraRing.rotation.x = Math.PI / 2;
   auraRing.position.y = 0.25;
   group.add(auraRing);
@@ -687,7 +729,7 @@ function createHighPolySpirit3D(attrKey, shape) {
   return group;
 }
 
-// --- ИГРОВОЕ СОСТОЯНИЕ И КАРТЫ ВОРОТ ---
+// --- ИГРОВОЕ СОСТОЯНИЕ: ИЗНАЧАЛЬНО 2 КРУПНЫЕ КАРТЫ ВОРОТ НА ПОЛЕ ---
 let state = {
   phase: 'PLAYER_SELECT',
   selectedBakuIndex: 0,
@@ -700,36 +742,54 @@ let state = {
   particles: []
 };
 
-function createGateCards() {
-  // Очистка старых мешей карт
-  state.cards.forEach(c => { if (c.mesh) scene.remove(c.mesh); });
+const BONUS_POOL = [
+  { pyrus: 130, aquos: 60, ventus: 80, darkus: 70, haos: 90, subterra: 50 },
+  { pyrus: 70, aquos: 140, ventus: 60, darkus: 110, haos: 80, subterra: 90 },
+  { pyrus: 80, aquos: 70, ventus: 140, darkus: 60, haos: 110, subterra: 100 },
+  { pyrus: 90, aquos: 100, ventus: 70, darkus: 130, haos: 60, subterra: 140 },
+  { pyrus: 110, aquos: 80, ventus: 90, darkus: 90, haos: 140, subterra: 80 }
+];
+let nextCardId = 0;
 
-  // Увеличенные карты ворот и просторное расположение на арене
-  const layouts = [
-    { id: 0, x: -7.8, z: -4.2, bonuses: { pyrus: 130, aquos: 60, ventus: 80, darkus: 70, haos: 90, subterra: 50 } },
-    { id: 1, x:  0.0, z: -4.6, bonuses: { pyrus: 70, aquos: 140, ventus: 60, darkus: 110, haos: 80, subterra: 90 } },
-    { id: 2, x:  7.8, z: -4.2, bonuses: { pyrus: 80, aquos: 70, ventus: 140, darkus: 60, haos: 110, subterra: 100 } },
-    { id: 3, x: -4.5, z:  4.2, bonuses: { pyrus: 90, aquos: 100, ventus: 70, darkus: 130, haos: 60, subterra: 140 } },
-    { id: 4, x:  4.5, z:  4.2, bonuses: { pyrus: 110, aquos: 80, ventus: 90, darkus: 90, haos: 140, subterra: 80 } }
-  ];
-
-  const cardGeo = new THREE.BoxGeometry(5.2, 0.12, 7.2);
-  return layouts.map(item => {
-    const selBaku = PLAYER_ROSTER[state.selectedBakuIndex];
-    const tex = createCardTexture(item.bonuses, selBaku ? selBaku.attr : 'pyrus', false);
-    const mat = new THREE.MeshStandardMaterial({
-      map: tex,
-      metalness: 0.45,
-      roughness: 0.35
-    });
-    const mesh = new THREE.Mesh(cardGeo, mat);
-    mesh.position.set(item.x, 0.08, item.z);
-    mesh.receiveShadow = true;
-    mesh.castShadow = true;
-    mesh.userData = { cardId: item.id };
-    scene.add(mesh);
-    return { ...item, active: true, mesh };
+function spawnSingleGateCard(xPos) {
+  const bonuses = BONUS_POOL[nextCardId % BONUS_POOL.length];
+  const cardGeo = new THREE.BoxGeometry(6.2, 0.14, 8.6);
+  const selBaku = PLAYER_ROSTER[state.selectedBakuIndex];
+  const tex = createCardTexture(bonuses, (selBaku && !selBaku.used) ? selBaku.attr : 'pyrus', false);
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    metalness: 0.45,
+    roughness: 0.35
   });
+  const mesh = new THREE.Mesh(cardGeo, mat);
+  mesh.position.set(xPos, 0.08, 0);
+  mesh.receiveShadow = true;
+  mesh.castShadow = true;
+  const id = nextCardId++;
+  mesh.userData = { cardId: id };
+  scene.add(mesh);
+
+  spawnParticles3D(new THREE.Vector3(xPos, 0.3, 0), 0x38bdf8, 28);
+  return { id, x: xPos, z: 0, bonuses, active: true, mesh };
+}
+
+function createInitialTwoCards() {
+  state.cards.forEach(c => { if (c.mesh) scene.remove(c.mesh); });
+  nextCardId = 0;
+  return [
+    spawnSingleGateCard(-5.2),
+    spawnSingleGateCard(5.2)
+  ];
+}
+
+function ensureTwoCardsOnField() {
+  const active = state.cards.filter(c => c.active);
+  if (active.length < 2 && state.playerScore < 3 && state.enemyScore < 3) {
+    const occupiedX = active.map(c => c.x);
+    const targetX = occupiedX.includes(-5.2) ? 5.2 : -5.2;
+    state.cards.push(spawnSingleGateCard(targetX));
+    refreshCardTextures();
+  }
 }
 
 function refreshCardTextures() {
@@ -741,7 +801,7 @@ function refreshCardTextures() {
     if (card.mesh.material.map) card.mesh.material.map.dispose();
     card.mesh.material.map = createCardTexture(card.bonuses, attrKey, isHov);
     card.mesh.material.needsUpdate = true;
-    card.mesh.position.y = isHov ? 0.22 : 0.08;
+    card.mesh.position.y = isHov ? 0.24 : 0.08;
   }
 }
 
@@ -807,37 +867,16 @@ function spawnParticles3D(pos, hexColor, count = 35) {
   }
 }
 
-// --- RAYCASTER И УПРАВЛЕНИЕ КАМЕРОЙ ---
+// --- RAYCASTER С РАЗДЕЛЕНИЕМ КЛИКА И ВРАЩЕНИЯ КАМЕРЫ ---
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
-let isDraggingCam = false;
-let prevMouseX = 0;
-let prevMouseY = 0;
+let pointerDownPos = { x: 0, y: 0 };
 
-renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
-
-renderer.domElement.addEventListener('mousedown', (e) => {
-  if (e.button === 2 || e.shiftKey) {
-    isDraggingCam = true;
-    prevMouseX = e.clientX;
-    prevMouseY = e.clientY;
-  }
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointerDownPos = { x: e.clientX, y: e.clientY };
 });
 
-window.addEventListener('mouseup', () => { isDraggingCam = false; });
-
-window.addEventListener('mousemove', (e) => {
-  if (isDraggingCam) {
-    const dx = e.clientX - prevMouseX;
-    const dy = e.clientY - prevMouseY;
-    prevMouseX = e.clientX;
-    prevMouseY = e.clientY;
-    camAngle -= dx * 0.007;
-    camHeight = Math.max(8, Math.min(28, camHeight + dy * 0.08));
-    updateCameraPosition();
-    return;
-  }
-
+renderer.domElement.addEventListener('pointermove', (e) => {
   if (state.phase !== 'PLAYER_SELECT') {
     if (state.hoveredCardId !== null) {
       state.hoveredCardId = null;
@@ -865,8 +904,11 @@ window.addEventListener('mousemove', (e) => {
   }
 });
 
-renderer.domElement.addEventListener('click', (e) => {
-  if (e.button !== 0 || isDraggingCam) return;
+renderer.domElement.addEventListener('pointerup', (e) => {
+  const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+  // Если пользователь вращал камеру (сдвиг > 6 пикселей), не засчитываем как бросок
+  if (moveDist > 6 || e.button !== 0) return;
+
   if (state.phase !== 'PLAYER_SELECT' || state.hoveredCardId === null) return;
 
   let baku = PLAYER_ROSTER[state.selectedBakuIndex];
@@ -892,14 +934,14 @@ renderer.domElement.addEventListener('click', (e) => {
 // --- БРОСОК И ЛОГИКА БОЯ ---
 function launchThrow3D(side, baku, card) {
   const startPos = side === 'player'
-    ? new THREE.Vector3(-2.5, 2.2, 15.5)
-    : new THREE.Vector3(2.5, 2.2, -15.5);
+    ? new THREE.Vector3(-2.5, 2.2, 16.0)
+    : new THREE.Vector3(2.5, 2.2, -16.0);
 
-  // Достаточный отступ на большой карте, чтобы два бакугана стояли друг напротив друга без наложения
+  // Достаточный отступ на большой карте, чтобы бакуганы стояли друг напротив друга без наложения
   const targetPos = new THREE.Vector3(
     card.x,
-    0.75,
-    card.z + (side === 'player' ? 1.85 : -1.85)
+    0.78,
+    card.z + (side === 'player' ? 2.25 : -2.25)
   );
 
   const sphereMesh = createClosedSphere3D(baku.attr);
@@ -923,7 +965,6 @@ function handleLanding3D(proj) {
   spawnParticles3D(proj.targetPos, attr.hex, 36);
   scene.remove(proj.mesh);
 
-  // Создаём раскрытую объёмную 3D-модель бакугана на карте
   const openMesh = createOpenBakugan3D(proj.baku.attr);
   openMesh.position.set(proj.targetPos.x, 0.14, proj.targetPos.z);
 
@@ -931,7 +972,7 @@ function handleLanding3D(proj) {
   spiritMesh.position.set(proj.targetPos.x, 0.14, proj.targetPos.z);
   spiritMesh.visible = false;
 
-  // Разворот лицом друг к другу (игрок смотрит в -Z, соперник смотрит в +Z)
+  // Разворот строго лицом друг к другу
   const yaw = proj.side === 'player' ? Math.PI : 0;
   openMesh.rotation.y = yaw;
   spiritMesh.rotation.y = yaw;
@@ -975,7 +1016,7 @@ function enemyTurn3D() {
 
   const activeCards = state.cards.filter(c => c.active && !state.occupants.some(o => o.cardId === c.id && o.side === 'enemy'));
   const playerOccupied = activeCards.filter(c => state.occupants.some(o => o.cardId === c.id && o.side === 'player'));
-  const targetCard = (playerOccupied.length > 0 && Math.random() < 0.78)
+  const targetCard = (playerOccupied.length > 0 && Math.random() < 0.8)
     ? playerOccupied[Math.floor(Math.random() * playerOccupied.length)]
     : activeCards[Math.floor(Math.random() * activeCards.length)];
 
@@ -990,9 +1031,10 @@ function prepareNextPlayerTurn() {
   const nextIdx = PLAYER_ROSTER.findIndex(b => !b.used);
   state.selectedBakuIndex = nextIdx;
   state.phase = 'PLAYER_SELECT';
+  ensureTwoCardsOnField();
   renderDeckUI();
   refreshCardTextures();
-  setStatus('Ваш ход: выберите бакугана и карту ворот', 'Кликните по любой активной 3D-карте на арене');
+  setStatus('Ваш ход: выберите бакугана и карту ворот', 'Кликните по карте на арене или потяните экран для обзора');
 }
 
 function startBattle3D(cardId, fighters) {
@@ -1001,14 +1043,14 @@ function startBattle3D(cardId, fighters) {
   const playerFighter = fighters.find(f => f.side === 'player');
   const enemyFighter = fighters.find(f => f.side === 'enemy');
 
-  // При появлении духов 3D-модельки бакуганов исчезают!
+  // При появлении духов 3D-модельки бакуганов исчезают
   fighters.forEach(f => {
     f.mode = 'spirit';
     f.openMesh.visible = false;
     f.spiritMesh.visible = true;
     f.scaleAnim = 0.1;
     spawnParticles3D(
-      new THREE.Vector3(f.spiritMesh.position.x, 2.2, f.spiritMesh.position.z),
+      new THREE.Vector3(f.spiritMesh.position.x, 2.4, f.spiritMesh.position.z),
       ATTRIBUTES[f.baku.attr].glowHex,
       45
     );
@@ -1088,7 +1130,7 @@ function startBattle3D(cardId, fighters) {
     });
     state.occupants = state.occupants.filter(o => o.cardId !== cardId);
 
-    if (state.playerScore >= 3 || state.enemyScore >= 3 || state.cards.every(c => !c.active)) {
+    if (state.playerScore >= 3 || state.enemyScore >= 3) {
       finishGame();
     } else {
       prepareNextPlayerTurn();
@@ -1118,13 +1160,13 @@ function resetGame() {
   state.playerScore = 0;
   state.enemyScore = 0;
   state.selectedBakuIndex = 0;
-  state.cards = createGateCards();
+  state.cards = createInitialTwoCards();
   state.phase = 'PLAYER_SELECT';
   document.getElementById('modal-gameover').classList.remove('show');
   updateScoreUI();
   renderDeckUI();
   refreshCardTextures();
-  setStatus('Выберите бакугана и кликните по 3D-карте ворот', 'Зажмите правую кнопку мыши для вращения камеры вокруг арены');
+  setStatus('Выберите бакугана и кликните по карте ворот', 'Перетаскивайте экран мышью (ЛКМ/ПКМ) или пальцем для вращения камеры вокруг арены');
 }
 
 // --- ЦИКЛ АНИМАЦИИ ---
@@ -1134,10 +1176,10 @@ function animate() {
   const dt = clock.getDelta();
   const elapsed = clock.getElapsedTime();
 
-  // Пульсация неонового кольца арены
+  controls.update();
+
   outerRing.material.color.setHSL(0.55 + Math.sin(elapsed * 1.5) * 0.03, 0.9, 0.55);
 
-  // Анимация летящих сфер со шлейфом
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const p = state.projectiles[i];
     p.t += dt * 1.35;
@@ -1159,7 +1201,6 @@ function animate() {
     }
   }
 
-  // Анимация раскрытых 3D-моделей и парящих духов
   for (const occ of state.occupants) {
     occ.scaleAnim = Math.min(1, occ.scaleAnim + dt * 3.2);
     const s = occ.scaleAnim;
@@ -1171,7 +1212,6 @@ function animate() {
     }
   }
 
-  // Анимация частиц
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const pt = state.particles[i];
     pt.mesh.position.add(pt.vel);
@@ -1190,7 +1230,7 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-state.cards = createGateCards();
+state.cards = createInitialTwoCards();
 updateScoreUI();
 renderDeckUI();
 refreshCardTextures();
