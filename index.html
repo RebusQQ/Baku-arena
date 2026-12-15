@@ -3,31 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BakuArena 3D</title>
+<title>BakuArena 3D — WebGL Edition</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   body {
     font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    background: #070b14;
-    color: #f0f4ff;
+    background: #04070f;
+    color: #f8fafc;
     overflow: hidden;
     width: 100vw;
     height: 100vh;
   }
-  #game-canvas {
-    display: block;
+  #canvas-container {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     cursor: pointer;
   }
   #ui-layer {
     position: absolute;
-    top: 0; left: 0; width: 100%; height: 100%;
+    inset: 0;
     pointer-events: none;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 18px 24px;
+    padding: 18px 26px;
+    z-index: 10;
   }
   .top-hud {
     display: flex;
@@ -36,85 +38,88 @@
     gap: 16px;
   }
   .score-box {
-    background: rgba(12, 18, 34, 0.82);
-    border: 1px solid rgba(90, 160, 255, 0.35);
-    border-radius: 14px;
-    padding: 12px 20px;
-    backdrop-filter: blur(8px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-    min-width: 190px;
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.88), rgba(9, 14, 28, 0.92));
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 16px;
+    padding: 12px 22px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 0 18px rgba(56, 189, 248, 0.12);
+    min-width: 210px;
   }
   .score-box.enemy {
-    border-color: rgba(255, 85, 110, 0.4);
+    border-color: rgba(244, 63, 94, 0.5);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 0 18px rgba(244, 63, 94, 0.12);
     text-align: right;
   }
   .player-label {
-    font-size: 12px;
+    font-size: 11px;
     text-transform: uppercase;
-    letter-spacing: 1.4px;
-    opacity: 0.75;
+    letter-spacing: 1.6px;
+    color: #94a3b8;
     margin-bottom: 4px;
   }
   .score-dots {
     display: flex;
-    gap: 8px;
-    margin-top: 6px;
+    gap: 9px;
+    margin-top: 8px;
   }
   .score-box.enemy .score-dots { justify-content: flex-end; }
   .dot {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: rgba(255,255,255,0.12);
-    border: 1px solid rgba(255,255,255,0.3);
-    transition: all 0.35s ease;
+    background: rgba(255,255,255,0.1);
+    border: 1.5px solid rgba(255,255,255,0.3);
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .dot.won-player {
     background: #38bdf8;
-    box-shadow: 0 0 12px #38bdf8;
-    border-color: #fff;
+    box-shadow: 0 0 14px #38bdf8, 0 0 28px #0284c7;
+    border-color: #ffffff;
+    transform: scale(1.15);
   }
   .dot.won-enemy {
     background: #fb7185;
-    box-shadow: 0 0 12px #fb7185;
-    border-color: #fff;
+    box-shadow: 0 0 14px #fb7185, 0 0 28px #e11d48;
+    border-color: #ffffff;
+    transform: scale(1.15);
   }
   .banner-center {
-    background: rgba(10, 15, 30, 0.86);
-    border: 1px solid rgba(140, 190, 255, 0.35);
-    border-radius: 14px;
-    padding: 10px 24px;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.9), rgba(10, 15, 30, 0.94));
+    border: 1px solid rgba(125, 211, 252, 0.4);
+    border-radius: 16px;
+    padding: 12px 28px;
     text-align: center;
-    backdrop-filter: blur(8px);
-    box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 35px rgba(0,0,0,0.65);
   }
   #status-title {
     font-size: 17px;
     font-weight: 700;
-    letter-spacing: 0.5px;
-    color: #e0f2fe;
+    color: #f0f9ff;
+    text-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
   }
   #status-sub {
     font-size: 13px;
     color: #94a3b8;
-    margin-top: 3px;
+    margin-top: 4px;
   }
   #battle-overlay {
     position: absolute;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%) scale(0.9);
-    background: rgba(8, 12, 24, 0.92);
+    top: 22%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.88);
+    background: radial-gradient(circle at center, rgba(17, 26, 48, 0.95), rgba(7, 11, 22, 0.97));
     border: 2px solid #38bdf8;
-    border-radius: 20px;
-    padding: 22px 36px;
+    border-radius: 22px;
+    padding: 20px 38px;
     display: flex;
     align-items: center;
-    gap: 28px;
+    gap: 32px;
     opacity: 0;
     pointer-events: none;
     transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    box-shadow: 0 0 45px rgba(56, 189, 248, 0.35);
-    backdrop-filter: blur(10px);
+    box-shadow: 0 0 55px rgba(56, 189, 248, 0.45), inset 0 0 25px rgba(56, 189, 248, 0.15);
+    backdrop-filter: blur(12px);
   }
   #battle-overlay.active {
     opacity: 1;
@@ -122,94 +127,98 @@
   }
   .fighter-panel {
     text-align: center;
-    min-width: 150px;
+    min-width: 160px;
   }
   .fighter-name {
-    font-size: 15px;
-    font-weight: 700;
-    margin-bottom: 4px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    margin-bottom: 3px;
   }
   .fighter-attr {
-    font-size: 12px;
+    font-size: 11px;
     text-transform: uppercase;
-    letter-spacing: 1px;
-    opacity: 0.8;
-    margin-bottom: 8px;
+    letter-spacing: 1.4px;
+    opacity: 0.85;
+    margin-bottom: 6px;
   }
   .g-power {
-    font-size: 34px;
+    font-size: 38px;
     font-weight: 900;
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 18px currentColor;
+    text-shadow: 0 0 22px currentColor;
   }
   .g-bonus {
     font-size: 13px;
+    font-weight: 600;
     color: #4ade80;
     height: 18px;
     margin-top: 2px;
   }
   .vs-badge {
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 900;
     color: #facc15;
-    text-shadow: 0 0 16px rgba(250, 204, 21, 0.7);
+    text-shadow: 0 0 20px rgba(250, 204, 21, 0.85);
   }
   #battle-result-banner {
     position: absolute;
-    bottom: -22px;
+    bottom: -18px;
     left: 50%;
     transform: translateX(-50%);
-    background: #1e293b;
-    border: 1px solid #64748b;
-    padding: 5px 18px;
+    background: #0f172a;
+    border: 1.5px solid #38bdf8;
+    padding: 5px 20px;
     border-radius: 999px;
     font-size: 13px;
     font-weight: 700;
     white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.6);
   }
   .bottom-hud {
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    gap: 14px;
+    gap: 16px;
     pointer-events: auto;
   }
   .sphere-card {
-    background: rgba(15, 23, 42, 0.88);
+    background: linear-gradient(160deg, rgba(15, 23, 42, 0.92), rgba(8, 13, 26, 0.96));
     border: 2px solid rgba(148, 163, 184, 0.35);
-    border-radius: 16px;
-    padding: 10px 16px;
+    border-radius: 18px;
+    padding: 12px 18px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     cursor: pointer;
-    transition: all 0.22s ease;
-    backdrop-filter: blur(8px);
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
   }
   .sphere-card:hover:not(.used) {
-    transform: translateY(-4px);
+    transform: translateY(-5px);
     border-color: #7dd3fc;
   }
   .sphere-card.selected {
     border-color: #38bdf8;
-    background: rgba(20, 42, 74, 0.94);
-    box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
-    transform: translateY(-6px);
+    background: linear-gradient(160deg, rgba(22, 48, 86, 0.95), rgba(12, 24, 48, 0.98));
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.55);
+    transform: translateY(-8px);
   }
   .sphere-card.used {
-    opacity: 0.38;
+    opacity: 0.35;
     cursor: not-allowed;
-    filter: grayscale(0.8);
+    filter: grayscale(0.85);
   }
   .sphere-icon {
-    width: 38px;
-    height: 38px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
-    border: 2px solid rgba(255,255,255,0.6);
-    box-shadow: inset -4px -4px 8px rgba(0,0,0,0.5), 0 0 12px currentColor;
+    border: 2px solid rgba(255,255,255,0.7);
+    box-shadow: inset -5px -5px 10px rgba(0,0,0,0.65), 0 0 15px currentColor;
   }
   .sphere-info h4 {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
   }
   .sphere-info span {
@@ -219,49 +228,52 @@
   #modal-gameover {
     position: absolute;
     inset: 0;
-    background: rgba(5, 8, 17, 0.85);
+    background: rgba(4, 7, 15, 0.85);
     display: none;
     align-items: center;
     justify-content: center;
     pointer-events: auto;
-    backdrop-filter: blur(8px);
-    z-index: 20;
+    backdrop-filter: blur(10px);
+    z-index: 30;
   }
   #modal-gameover.show { display: flex; }
   .modal-box {
-    background: #0f172a;
+    background: linear-gradient(160deg, #0f172a, #080d1a);
     border: 2px solid #38bdf8;
-    border-radius: 22px;
-    padding: 34px 48px;
+    border-radius: 24px;
+    padding: 36px 52px;
     text-align: center;
-    box-shadow: 0 0 50px rgba(56, 189, 248, 0.35);
+    box-shadow: 0 0 60px rgba(56, 189, 248, 0.4);
   }
-  .modal-box h1 {
-    font-size: 32px;
-    margin-bottom: 10px;
-  }
-  .modal-box p {
-    color: #94a3b8;
-    margin-bottom: 24px;
-    font-size: 15px;
-  }
+  .modal-box h1 { font-size: 34px; margin-bottom: 10px; }
+  .modal-box p { color: #94a3b8; margin-bottom: 26px; font-size: 16px; }
   .btn-restart {
     background: linear-gradient(135deg, #0284c7, #38bdf8);
     color: #fff;
     border: none;
-    border-radius: 12px;
-    padding: 12px 28px;
+    border-radius: 14px;
+    padding: 13px 32px;
     font-size: 16px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
-    transition: transform 0.18s ease;
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.45);
+    transition: transform 0.2s ease;
   }
-  .btn-restart:hover { transform: scale(1.05); }
+  .btn-restart:hover { transform: scale(1.06); }
+  .hint-camera {
+    position: absolute;
+    bottom: 92px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    color: rgba(148, 163, 184, 0.7);
+    pointer-events: none;
+  }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
-<canvas id="game-canvas"></canvas>
+<div id="canvas-container"></div>
 
 <div id="ui-layer">
   <div class="top-hud">
@@ -274,8 +286,8 @@
     </div>
 
     <div class="banner-center">
-      <div id="status-title">Выберите бакугана и кликните по карте ворот</div>
-      <div id="status-sub">Наведите курсор на карту на арене для броска</div>
+      <div id="status-title">Выберите бакугана и кликните по 3D-карте ворот</div>
+      <div id="status-sub">Зажмите правую кнопку мыши для вращения камеры вокруг арены</div>
     </div>
 
     <div class="score-box enemy">
@@ -288,22 +300,23 @@
   </div>
 
   <div id="battle-overlay">
-    <div class="fighter-panel" id="p-panel">
+    <div class="fighter-panel">
       <div class="fighter-name" id="p-baku-name">Драгоноид</div>
       <div class="fighter-attr" id="p-baku-attr">Пайрус</div>
-      <div class="g-power" id="p-baku-g" style="color:#f87171;">500G</div>
+      <div class="g-power" id="p-baku-g">540G</div>
       <div class="g-bonus" id="p-baku-bonus"></div>
     </div>
     <div class="vs-badge">VS</div>
-    <div class="fighter-panel" id="e-panel">
+    <div class="fighter-panel">
       <div class="fighter-name" id="e-baku-name">Гидраноид</div>
       <div class="fighter-attr" id="e-baku-attr">Даркус</div>
-      <div class="g-power" id="e-baku-g" style="color:#c084fc;">520G</div>
+      <div class="g-power" id="e-baku-g">530G</div>
       <div class="g-bonus" id="e-baku-bonus"></div>
     </div>
-    <div id="battle-result-banner">Подсчёт силы G...</div>
+    <div id="battle-result-banner">Сравнение уровня G...</div>
   </div>
 
+  <div class="hint-camera">ЛКМ по карте — бросить бакугана • ПКМ / перетаскивание — обзор арены</div>
   <div class="bottom-hud" id="deck-container"></div>
 </div>
 
@@ -316,29 +329,19 @@
 </div>
 
 <script>
-const canvas = document.getElementById('game-canvas');
-const ctx = canvas.getContext('2d');
-
-let W = canvas.width = window.innerWidth;
-let H = canvas.height = window.innerHeight;
-window.addEventListener('resize', () => {
-  W = canvas.width = window.innerWidth;
-  H = canvas.height = window.innerHeight;
-});
-
 const ATTRIBUTES = {
-  pyrus:  { name: 'Пайрус',  color: '#ef4444', glow: '#fca5a5', dark: '#7f1d1d' },
-  aquos:  { name: 'Аквос',   color: '#3b82f6', glow: '#93c5fd', dark: '#1e3a8a' },
-  ventus: { name: 'Вентус',  color: '#10b981', glow: '#6ee7b7', dark: '#064e3b' },
-  darkus: { name: 'Даркус',  color: '#a855f7', glow: '#d8b4fe', dark: '#4c1d95' },
-  haos:   { name: 'Хаос',    color: '#eab308', glow: '#fef08a', dark: '#713f12' },
-  subterra:{ name: 'Сабтерра', color: '#d97706', glow: '#fcd34d', dark: '#78350f' }
+  pyrus:   { name: 'Пайрус',   hex: 0xef4444, glowHex: 0xfca5a5, darkHex: 0x7f1d1d, css: '#ef4444', glowCss: '#fca5a5' },
+  aquos:   { name: 'Аквос',    hex: 0x3b82f6, glowHex: 0x93c5fd, darkHex: 0x1e3a8a, css: '#3b82f6', glowCss: '#93c5fd' },
+  ventus:  { name: 'Вентус',   hex: 0x10b981, glowHex: 0x6ee7b7, darkHex: 0x064e3b, css: '#10b981', glowCss: '#6ee7b7' },
+  darkus:  { name: 'Даркус',   hex: 0xa855f7, glowHex: 0xd8b4fe, darkHex: 0x4c1d95, css: '#a855f7', glowCss: '#d8b4fe' },
+  haos:    { name: 'Хаос',     hex: 0xeab308, glowHex: 0xfef08a, darkHex: 0x713f12, css: '#eab308', glowCss: '#fef08a' },
+  subterra:{ name: 'Сабтерра', hex: 0xd97706, glowHex: 0xfcd34d, darkHex: 0x78350f, css: '#d97706', glowCss: '#fcd34d' }
 };
 
 const PLAYER_ROSTER = [
-  { id: 'p1', name: 'Драгоноид', attr: 'pyrus', baseG: 540, shape: 'dragon', used: false },
-  { id: 'p2', name: 'Прейас',    attr: 'aquos', baseG: 500, shape: 'beast',  used: false },
-  { id: 'p3', name: 'Скайресс',  attr: 'ventus',baseG: 520, shape: 'avian',  used: false }
+  { id: 'p1', name: 'Драгоноид', attr: 'pyrus',  baseG: 540, shape: 'dragon', used: false },
+  { id: 'p2', name: 'Прейас',    attr: 'aquos',  baseG: 500, shape: 'beast',  used: false },
+  { id: 'p3', name: 'Скайресс',  attr: 'ventus', baseG: 520, shape: 'avian',  used: false }
 ];
 
 const ENEMY_ROSTER = [
@@ -347,43 +350,402 @@ const ENEMY_ROSTER = [
   { id: 'e3', name: 'Горем',     attr: 'subterra', baseG: 550, shape: 'golem',  used: false }
 ];
 
+// --- THREE.JS СЦЕНА И КАМЕРА ---
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x040711);
+scene.fog = new THREE.FogExp2(0x040711, 0.018);
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 200);
+let camAngle = 0;
+let camHeight = 16.5;
+let camRadius = 21.5;
+
+function updateCameraPosition() {
+  camera.position.set(
+    Math.sin(camAngle) * camRadius,
+    camHeight,
+    Math.cos(camAngle) * camRadius
+  );
+  camera.lookAt(0, 0.5, 0);
+}
+updateCameraPosition();
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+container.appendChild(renderer.domElement);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// --- ОСВЕЩЕНИЕ ---
+const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x0f172a, 0.85);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+dirLight.position.set(12, 24, 14);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 2048;
+dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.camera.near = 2;
+dirLight.shadow.camera.far = 60;
+const d = 18;
+dirLight.shadow.camera.left = -d;
+dirLight.shadow.camera.right = d;
+dirLight.shadow.camera.top = d;
+dirLight.shadow.camera.bottom = -d;
+scene.add(dirLight);
+
+const rimLight1 = new THREE.PointLight(0x38bdf8, 1.6, 40);
+rimLight1.position.set(-14, 8, -10);
+scene.add(rimLight1);
+
+const rimLight2 = new THREE.PointLight(0xf43f5e, 1.4, 40);
+rimLight2.position.set(14, 8, 10);
+scene.add(rimLight2);
+
+// --- 3D АРЕНА ---
+const arenaGroup = new THREE.Group();
+scene.add(arenaGroup);
+
+// Основной диск арены
+const platformGeo = new THREE.CylinderGeometry(16.5, 17.5, 0.8, 64);
+const platformMat = new THREE.MeshStandardMaterial({
+  color: 0x0b1326,
+  metalness: 0.72,
+  roughness: 0.28
+});
+const platform = new THREE.Mesh(platformGeo, platformMat);
+platform.position.y = -0.4;
+platform.receiveShadow = true;
+arenaGroup.add(platform);
+
+// Светящийся неоновый обод арены
+const ringGeo = new THREE.TorusGeometry(16.6, 0.14, 16, 96);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+const outerRing = new THREE.Mesh(ringGeo, ringMat);
+outerRing.rotation.x = Math.PI / 2;
+outerRing.position.y = 0.04;
+arenaGroup.add(outerRing);
+
+const innerRingGeo = new THREE.TorusGeometry(10.5, 0.06, 12, 80);
+const innerRingMat = new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.55 });
+const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
+innerRing.rotation.x = Math.PI / 2;
+innerRing.position.y = 0.03;
+arenaGroup.add(innerRing);
+
+// Голографическая сетка на поверхности арены
+const gridHelper = new THREE.PolarGridHelper(16.2, 16, 8, 64, 0x38bdf8, 0x1e3a5f);
+gridHelper.position.y = 0.02;
+gridHelper.material.transparent = true;
+gridHelper.material.opacity = 0.25;
+arenaGroup.add(gridHelper);
+
+// --- ГЕНЕРАЦИЯ ТЕКСТУРЫ КАРТЫ ВОРОТ ---
+function createCardTexture(bonuses, selectedAttr, isHovered) {
+  const cvs = document.createElement('canvas');
+  cvs.width = 512;
+  cvs.height = 720;
+  const c = cvs.getContext('2d');
+
+  // Металлическая основа карты
+  const grad = c.createLinearGradient(0, 0, 512, 720);
+  grad.addColorStop(0, isHovered ? '#1e3a8a' : '#0f172a');
+  grad.addColorStop(0.5, isHovered ? '#1d4ed8' : '#1e293b');
+  grad.addColorStop(1, '#090d16');
+  c.fillStyle = grad;
+  c.fillRect(0, 0, 512, 720);
+
+  // Золотая/неоновая рамка
+  c.strokeStyle = isHovered ? '#38bdf8' : '#eab308';
+  c.lineWidth = isHovered ? 22 : 16;
+  c.strokeRect(18, 18, 476, 684);
+
+  // Центральный энергетический круг
+  c.strokeStyle = isHovered ? '#7dd3fc' : 'rgba(250, 204, 21, 0.65)';
+  c.lineWidth = 8;
+  c.beginPath();
+  c.arc(256, 360, 155, 0, Math.PI * 2);
+  c.stroke();
+
+  c.beginPath();
+  c.arc(256, 360, 110, 0, Math.PI * 2);
+  c.stroke();
+
+  // Отображение бонуса для текущего выбранного бакугана
+  if (selectedAttr) {
+    const attrObj = ATTRIBUTES[selectedAttr];
+    const bVal = bonuses[selectedAttr] || 0;
+    c.fillStyle = 'rgba(0,0,0,0.68)';
+    c.fillRect(46, 540, 420, 110);
+    c.strokeStyle = attrObj.css;
+    c.lineWidth = 5;
+    c.strokeRect(46, 540, 420, 110);
+
+    c.fillStyle = '#ffffff';
+    c.font = 'bold 44px Segoe UI';
+    c.textAlign = 'center';
+    c.fillText(`+${bVal}G`, 256, 595);
+
+    c.fillStyle = attrObj.glowCss;
+    c.font = 'bold 26px Segoe UI';
+    c.fillText(attrObj.name.toUpperCase(), 256, 634);
+  }
+
+  const tex = new THREE.CanvasTexture(cvs);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+// --- СОЗДАНИЕ 3D-МОДЕЛЕЙ СФЕР, РАСКРЫТЫХ БАКУГАНОВ И ВЫСОКОПОЛИГОНАЛЬНЫХ ДУХОВ ---
+function createClosedSphere3D(attrKey) {
+  const attr = ATTRIBUTES[attrKey];
+  const group = new THREE.Group();
+
+  // Основной корпус сферы (высокая детализация)
+  const coreGeo = new THREE.SphereGeometry(0.68, 48, 48);
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: attr.hex,
+    metalness: 0.55,
+    roughness: 0.22,
+    emissive: attr.darkHex,
+    emissiveIntensity: 0.45
+  });
+  const core = new THREE.Mesh(coreGeo, coreMat);
+  core.castShadow = true;
+  group.add(core);
+
+  // Механические швы (кольца-створки)
+  const seamMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.2 });
+  const seam1 = new THREE.Mesh(new THREE.TorusGeometry(0.685, 0.025, 16, 64), seamMat);
+  const seam2 = new THREE.Mesh(new THREE.TorusGeometry(0.685, 0.025, 16, 64), seamMat);
+  seam2.rotation.y = Math.PI / 2;
+  group.add(seam1, seam2);
+
+  // Светящееся ядро стихии на полюсе
+  const gem = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.22, 2),
+    new THREE.MeshBasicMaterial({ color: attr.glowHex })
+  );
+  gem.position.z = 0.62;
+  group.add(gem);
+
+  return group;
+}
+
+// Объёмная 3D-модель раскрытого бакугана (исчезает при появлении духа)
+function createOpenBakugan3D(attrKey) {
+  const attr = ATTRIBUTES[attrKey];
+  const group = new THREE.Group();
+
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: attr.hex,
+    metalness: 0.6,
+    roughness: 0.25,
+    emissive: attr.darkHex,
+    emissiveIntensity: 0.4
+  });
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: attr.glowHex,
+    metalness: 0.4,
+    roughness: 0.2,
+    emissive: attr.hex,
+    emissiveIntensity: 0.35
+  });
+
+  // Нижняя сферическая база
+  const base = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 24, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.65), bodyMat);
+  base.position.y = 0.55;
+  base.castShadow = true;
+  group.add(base);
+
+  // Раскрытые боковые крылья-створки
+  const wingGeo = new THREE.ConeGeometry(0.45, 1.35, 6);
+  const leftWing = new THREE.Mesh(wingGeo, trimMat);
+  leftWing.position.set(-0.78, 1.05, -0.1);
+  leftWing.rotation.z = 0.85;
+  leftWing.rotation.x = -0.25;
+  leftWing.castShadow = true;
+
+  const rightWing = new THREE.Mesh(wingGeo, trimMat);
+  rightWing.position.set(0.78, 1.05, -0.1);
+  rightWing.rotation.z = -0.85;
+  rightWing.rotation.x = -0.25;
+  rightWing.castShadow = true;
+  group.add(leftWing, rightWing);
+
+  // Голова и рог, смотрящие строго вперёд (+Z)
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 8), bodyMat);
+  head.rotation.x = Math.PI * 0.38;
+  head.position.set(0, 1.18, 0.55);
+  head.castShadow = true;
+  group.add(head);
+
+  const horn = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  horn.rotation.x = Math.PI * 0.25;
+  horn.position.set(0, 1.48, 0.68);
+  group.add(horn);
+
+  return group;
+}
+
+// Высокополигональный 3D-дух бакугана (появляется вместо модельки во время боя)
+function createHighPolySpirit3D(attrKey, shape) {
+  const attr = ATTRIBUTES[attrKey];
+  const group = new THREE.Group();
+
+  const spiritMat = new THREE.MeshPhysicalMaterial({
+    color: attr.hex,
+    emissive: attr.hex,
+    emissiveIntensity: 0.65,
+    metalness: 0.2,
+    roughness: 0.15,
+    transmission: 0.25,
+    transparent: true,
+    opacity: 0.92,
+    flatShading: false
+  });
+
+  const coreGlowMat = new THREE.MeshBasicMaterial({
+    color: attr.glowHex,
+    transparent: true,
+    opacity: 0.95
+  });
+
+  // Высокополигональный скульптурный торс (гладкая геометрия с большим числом полигонов)
+  const torsoGeo = new THREE.TorusKnotGeometry(0.72, 0.28, 160, 32, 2, 3);
+  const torso = new THREE.Mesh(torsoGeo, spiritMat);
+  torso.position.y = 2.35;
+  torso.scale.set(0.95, 1.35, 0.85);
+  group.add(torso);
+
+  // Энергетическое ядро внутри груди духа
+  const innerCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 4), coreGlowMat);
+  innerCore.position.y = 2.45;
+  group.add(innerCore);
+
+  // Скульптурные изогнутые крылья/наплечники высокой полигональности (TubeGeometry по кривым)
+  for (const side of [-1, 1]) {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.35, 2.7, -0.1),
+      new THREE.Vector3(side * 1.45, 3.55, -0.45),
+      new THREE.Vector3(side * 2.45, 4.15, -0.2),
+      new THREE.Vector3(side * 2.1, 2.55, 0.15),
+      new THREE.Vector3(side * 0.9, 1.95, 0.1)
+    ]);
+    const wingTube = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, 0.22, 24, false), spiritMat);
+    group.add(wingTube);
+
+    const subCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.45, 2.5, -0.15),
+      new THREE.Vector3(side * 1.65, 2.85, -0.5),
+      new THREE.Vector3(side * 2.25, 1.85, -0.25)
+    ]);
+    const subWing = new THREE.Mesh(new THREE.TubeGeometry(subCurve, 64, 0.14, 16, false), coreGlowMat);
+    group.add(subWing);
+  }
+
+  // Высокополигональная шея и голова духа, обращённая к сопернику (+Z)
+  const neckCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 3.05, 0.1),
+    new THREE.Vector3(0, 3.75, 0.45),
+    new THREE.Vector3(0, 4.15, 1.05)
+  ]);
+  const neck = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 64, 0.26, 24, false), spiritMat);
+  group.add(neck);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 48, 48), spiritMat);
+  head.scale.set(0.85, 0.8, 1.45);
+  head.position.set(0, 4.18, 1.25);
+  group.add(head);
+
+  // Светящиеся глаза духа
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 24, 24), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    eye.position.set(s * 0.22, 4.26, 1.52);
+    group.add(eye);
+  }
+
+  // Восходящее энергетическое кольцо у основания духа
+  const auraRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.35, 0.05, 24, 96),
+    coreGlowMat
+  );
+  auraRing.rotation.x = Math.PI / 2;
+  auraRing.position.y = 0.25;
+  group.add(auraRing);
+
+  return group;
+}
+
+// --- ИГРОВОЕ СОСТОЯНИЕ И КАРТЫ ВОРОТ ---
 let state = {
-  phase: 'PLAYER_SELECT', // PLAYER_SELECT, THROWING, ENEMY_TURN, BATTLE, GAMEOVER
+  phase: 'PLAYER_SELECT',
   selectedBakuIndex: 0,
   playerScore: 0,
   enemyScore: 0,
   hoveredCardId: null,
   cards: [],
-  occupants: [], // { cardId, side: 'player'|'enemy', baku, state: 'ball'|'open'|'spirit', anim: 0 }
+  occupants: [],
   projectiles: [],
-  particles: [],
-  time: 0
+  particles: []
 };
 
 function createGateCards() {
+  // Очистка старых мешей карт
+  state.cards.forEach(c => { if (c.mesh) scene.remove(c.mesh); });
+
+  // Увеличенные карты ворот и просторное расположение на арене
   const layouts = [
-    { id: 0, gx: -1.35, gy: -0.55, bonuses: { pyrus: 120, aquos: 60, ventus: 80, darkus: 70, haos: 90, subterra: 50 } },
-    { id: 1, gx:  0.00, gy: -0.55, bonuses: { pyrus: 70, aquos: 130, ventus: 60, darkus: 110, haos: 80, subterra: 90 } },
-    { id: 2, gx:  1.35, gy: -0.55, bonuses: { pyrus: 80, aquos: 70, ventus: 130, darkus: 60, haos: 110, subterra: 100 } },
-    { id: 3, gx: -0.70, gy:  0.55, bonuses: { pyrus: 90, aquos: 100, ventus: 70, darkus: 120, haos: 60, subterra: 130 } },
-    { id: 4, gx:  0.70, gy:  0.55, bonuses: { pyrus: 110, aquos: 80, ventus: 90, darkus: 90, haos: 130, subterra: 80 } }
+    { id: 0, x: -7.8, z: -4.2, bonuses: { pyrus: 130, aquos: 60, ventus: 80, darkus: 70, haos: 90, subterra: 50 } },
+    { id: 1, x:  0.0, z: -4.6, bonuses: { pyrus: 70, aquos: 140, ventus: 60, darkus: 110, haos: 80, subterra: 90 } },
+    { id: 2, x:  7.8, z: -4.2, bonuses: { pyrus: 80, aquos: 70, ventus: 140, darkus: 60, haos: 110, subterra: 100 } },
+    { id: 3, x: -4.5, z:  4.2, bonuses: { pyrus: 90, aquos: 100, ventus: 70, darkus: 130, haos: 60, subterra: 140 } },
+    { id: 4, x:  4.5, z:  4.2, bonuses: { pyrus: 110, aquos: 80, ventus: 90, darkus: 90, haos: 140, subterra: 80 } }
   ];
-  return layouts.map(c => ({ ...c, active: true, pulse: Math.random() * 6 }));
+
+  const cardGeo = new THREE.BoxGeometry(5.2, 0.12, 7.2);
+  return layouts.map(item => {
+    const selBaku = PLAYER_ROSTER[state.selectedBakuIndex];
+    const tex = createCardTexture(item.bonuses, selBaku ? selBaku.attr : 'pyrus', false);
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      metalness: 0.45,
+      roughness: 0.35
+    });
+    const mesh = new THREE.Mesh(cardGeo, mat);
+    mesh.position.set(item.x, 0.08, item.z);
+    mesh.receiveShadow = true;
+    mesh.castShadow = true;
+    mesh.userData = { cardId: item.id };
+    scene.add(mesh);
+    return { ...item, active: true, mesh };
+  });
 }
 
-function project3D(gx, gy, gz = 0) {
-  const cx = W * 0.5;
-  const cy = H * 0.47;
-  const scaleX = Math.min(W * 0.25, 290);
-  const scaleY = Math.min(H * 0.26, 175);
-  const depth = 1 - gy * 0.16;
-  return {
-    x: cx + gx * scaleX * depth,
-    y: cy + gy * scaleY - gz * depth,
-    scale: depth
-  };
+function refreshCardTextures() {
+  const selBaku = PLAYER_ROSTER[state.selectedBakuIndex];
+  const attrKey = (selBaku && !selBaku.used) ? selBaku.attr : null;
+  for (const card of state.cards) {
+    if (!card.active) continue;
+    const isHov = state.hoveredCardId === card.id;
+    if (card.mesh.material.map) card.mesh.material.map.dispose();
+    card.mesh.material.map = createCardTexture(card.bonuses, attrKey, isHov);
+    card.mesh.material.needsUpdate = true;
+    card.mesh.position.y = isHov ? 0.22 : 0.08;
+  }
 }
 
+// --- UI ОБНОВЛЕНИЯ ---
 function renderDeckUI() {
   const container = document.getElementById('deck-container');
   container.innerHTML = '';
@@ -394,7 +756,7 @@ function renderDeckUI() {
       (state.selectedBakuIndex === idx && !b.used ? ' selected' : '') +
       (b.used ? ' used' : '');
     div.innerHTML = `
-      <div class="sphere-icon" style="background: radial-gradient(circle at 30% 30%, ${attr.glow}, ${attr.color}, ${attr.dark}); color:${attr.color};"></div>
+      <div class="sphere-icon" style="background: radial-gradient(circle at 30% 30%, ${attr.glowCss}, ${attr.css}, #090d16); color:${attr.css};"></div>
       <div class="sphere-info">
         <h4>${b.name}</h4>
         <span>${attr.name} • ${b.baseG}G</span>
@@ -404,6 +766,7 @@ function renderDeckUI() {
       if (b.used || state.phase !== 'PLAYER_SELECT') return;
       state.selectedBakuIndex = idx;
       renderDeckUI();
+      refreshCardTextures();
     };
     container.appendChild(div);
   });
@@ -425,70 +788,95 @@ function setStatus(title, sub) {
   document.getElementById('status-sub').textContent = sub;
 }
 
-function spawnParticles(x, y, color, count = 24) {
+// --- 3D ЧАСТИЦЫ ---
+const particleGeo = new THREE.OctahedronGeometry(0.18, 1);
+function spawnParticles3D(pos, hexColor, count = 35) {
+  const mat = new THREE.MeshBasicMaterial({ color: hexColor, transparent: true, opacity: 1 });
   for (let i = 0; i < count; i++) {
-    const ang = Math.random() * Math.PI * 2;
-    const spd = 1.5 + Math.random() * 4.5;
+    const m = new THREE.Mesh(particleGeo, mat.clone());
+    m.position.copy(pos);
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 0.06 + Math.random() * 0.16;
     state.particles.push({
-      x, y,
-      vx: Math.cos(ang) * spd,
-      vy: Math.sin(ang) * spd - 1,
-      life: 1,
-      decay: 0.02 + Math.random() * 0.025,
-      size: 2.5 + Math.random() * 4,
-      color
+      mesh: m,
+      vel: new THREE.Vector3(Math.cos(angle) * speed, 0.08 + Math.random() * 0.18, Math.sin(angle) * speed),
+      life: 1.0,
+      decay: 0.018 + Math.random() * 0.02
     });
+    scene.add(m);
   }
 }
 
-function launchThrow(side, baku, card) {
-  const startGX = side === 'player' ? -0.4 : 0.4;
-  const startGY = side === 'player' ? 1.85 : -1.75;
-  const offsetX = side === 'player' ? -0.22 : 0.22;
-  state.projectiles.push({
-    side,
-    baku,
-    cardId: card.id,
-    sx: startGX, sy: startGY,
-    tx: card.gx + offsetX, ty: card.gy + 0.02,
-    t: 0,
-    trail: []
-  });
-}
+// --- RAYCASTER И УПРАВЛЕНИЕ КАМЕРОЙ ---
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let isDraggingCam = false;
+let prevMouseX = 0;
+let prevMouseY = 0;
 
-canvas.addEventListener('mousemove', (e) => {
-  if (state.phase !== 'PLAYER_SELECT') {
-    state.hoveredCardId = null;
-    return;
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+
+renderer.domElement.addEventListener('mousedown', (e) => {
+  if (e.button === 2 || e.shiftKey) {
+    isDraggingCam = true;
+    prevMouseX = e.clientX;
+    prevMouseY = e.clientY;
   }
-  const rect = canvas.getBoundingClientRect();
-  const mx = e.clientX - rect.left;
-  const my = e.clientY - rect.top;
-  let found = null;
-  for (const card of state.cards) {
-    if (!card.active) continue;
-    const alreadyHasPlayer = state.occupants.some(o => o.cardId === card.id && o.side === 'player');
-    if (alreadyHasPlayer) continue;
-    const p = project3D(card.gx, card.gy, 0);
-    const hw = 105 * p.scale;
-    const hh = 68 * p.scale;
-    if (Math.abs(mx - p.x) <= hw && Math.abs(my - p.y) <= hh) {
-      found = card.id;
-      break;
-    }
-  }
-  state.hoveredCardId = found;
 });
 
-canvas.addEventListener('click', () => {
+window.addEventListener('mouseup', () => { isDraggingCam = false; });
+
+window.addEventListener('mousemove', (e) => {
+  if (isDraggingCam) {
+    const dx = e.clientX - prevMouseX;
+    const dy = e.clientY - prevMouseY;
+    prevMouseX = e.clientX;
+    prevMouseY = e.clientY;
+    camAngle -= dx * 0.007;
+    camHeight = Math.max(8, Math.min(28, camHeight + dy * 0.08));
+    updateCameraPosition();
+    return;
+  }
+
+  if (state.phase !== 'PLAYER_SELECT') {
+    if (state.hoveredCardId !== null) {
+      state.hoveredCardId = null;
+      refreshCardTextures();
+    }
+    return;
+  }
+
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+
+  const activeMeshes = state.cards.filter(c => c.active).map(c => c.mesh);
+  const hits = raycaster.intersectObjects(activeMeshes);
+  let foundId = null;
+  if (hits.length > 0) {
+    const cid = hits[0].object.userData.cardId;
+    const alreadyPlayer = state.occupants.some(o => o.cardId === cid && o.side === 'player');
+    if (!alreadyPlayer) foundId = cid;
+  }
+
+  if (foundId !== state.hoveredCardId) {
+    state.hoveredCardId = foundId;
+    refreshCardTextures();
+  }
+});
+
+renderer.domElement.addEventListener('click', (e) => {
+  if (e.button !== 0 || isDraggingCam) return;
   if (state.phase !== 'PLAYER_SELECT' || state.hoveredCardId === null) return;
+
   let baku = PLAYER_ROSTER[state.selectedBakuIndex];
   if (!baku || baku.used) {
-    const nextIdx = PLAYER_ROSTER.findIndex(b => !b.used);
-    if (nextIdx === -1) return;
-    state.selectedBakuIndex = nextIdx;
-    baku = PLAYER_ROSTER[nextIdx];
+    const idx = PLAYER_ROSTER.findIndex(b => !b.used);
+    if (idx === -1) return;
+    state.selectedBakuIndex = idx;
+    baku = PLAYER_ROSTER[idx];
   }
+
   const card = state.cards.find(c => c.id === state.hoveredCardId);
   if (!card || !card.active) return;
 
@@ -496,39 +884,87 @@ canvas.addEventListener('click', () => {
   state.phase = 'THROWING';
   state.hoveredCardId = null;
   renderDeckUI();
+  refreshCardTextures();
   setStatus(`Бросок: ${baku.name}!`, 'Сфера летит на карту ворот...');
-  launchThrow('player', baku, card);
+  launchThrow3D('player', baku, card);
 });
 
-function handleLanding(proj) {
-  const p = project3D(proj.tx, proj.ty, 0);
+// --- БРОСОК И ЛОГИКА БОЯ ---
+function launchThrow3D(side, baku, card) {
+  const startPos = side === 'player'
+    ? new THREE.Vector3(-2.5, 2.2, 15.5)
+    : new THREE.Vector3(2.5, 2.2, -15.5);
+
+  // Достаточный отступ на большой карте, чтобы два бакугана стояли друг напротив друга без наложения
+  const targetPos = new THREE.Vector3(
+    card.x,
+    0.75,
+    card.z + (side === 'player' ? 1.85 : -1.85)
+  );
+
+  const sphereMesh = createClosedSphere3D(baku.attr);
+  sphereMesh.position.copy(startPos);
+  scene.add(sphereMesh);
+
+  state.projectiles.push({
+    side,
+    baku,
+    cardId: card.id,
+    mesh: sphereMesh,
+    startPos,
+    targetPos,
+    t: 0,
+    trailTimer: 0
+  });
+}
+
+function handleLanding3D(proj) {
   const attr = ATTRIBUTES[proj.baku.attr];
-  spawnParticles(p.x, p.y, attr.color, 30);
+  spawnParticles3D(proj.targetPos, attr.hex, 36);
+  scene.remove(proj.mesh);
+
+  // Создаём раскрытую объёмную 3D-модель бакугана на карте
+  const openMesh = createOpenBakugan3D(proj.baku.attr);
+  openMesh.position.set(proj.targetPos.x, 0.14, proj.targetPos.z);
+
+  const spiritMesh = createHighPolySpirit3D(proj.baku.attr, proj.baku.shape);
+  spiritMesh.position.set(proj.targetPos.x, 0.14, proj.targetPos.z);
+  spiritMesh.visible = false;
+
+  // Разворот лицом друг к другу (игрок смотрит в -Z, соперник смотрит в +Z)
+  const yaw = proj.side === 'player' ? Math.PI : 0;
+  openMesh.rotation.y = yaw;
+  spiritMesh.rotation.y = yaw;
+
+  scene.add(openMesh);
+  scene.add(spiritMesh);
 
   state.occupants.push({
     cardId: proj.cardId,
     side: proj.side,
     baku: proj.baku,
-    state: 'open',
-    anim: 0
+    openMesh,
+    spiritMesh,
+    mode: 'open',
+    scaleAnim: 0.1
   });
 
   const onSameCard = state.occupants.filter(o => o.cardId === proj.cardId);
   if (onSameCard.length >= 2) {
-    startBattle(proj.cardId, onSameCard);
+    startBattle3D(proj.cardId, onSameCard);
     return;
   }
 
   if (proj.side === 'player') {
     state.phase = 'ENEMY_TURN';
-    setStatus('Ход соперника...', 'ИИ выбирает карту ворот для броска');
-    setTimeout(enemyTurn, 950);
+    setStatus('Ход соперника...', 'ИИ выбирает карту ворот на арене');
+    setTimeout(enemyTurn3D, 950);
   } else {
     prepareNextPlayerTurn();
   }
 }
 
-function enemyTurn() {
+function enemyTurn3D() {
   if (state.phase !== 'ENEMY_TURN') return;
   let enemyBaku = ENEMY_ROSTER.find(b => !b.used);
   if (!enemyBaku) {
@@ -539,12 +975,12 @@ function enemyTurn() {
 
   const activeCards = state.cards.filter(c => c.active && !state.occupants.some(o => o.cardId === c.id && o.side === 'enemy'));
   const playerOccupied = activeCards.filter(c => state.occupants.some(o => o.cardId === c.id && o.side === 'player'));
-  const targetCard = (playerOccupied.length > 0 && Math.random() < 0.72)
+  const targetCard = (playerOccupied.length > 0 && Math.random() < 0.78)
     ? playerOccupied[Math.floor(Math.random() * playerOccupied.length)]
     : activeCards[Math.floor(Math.random() * activeCards.length)];
 
-  setStatus(`Соперник бросает: ${enemyBaku.name}!`, 'Вражеская сфера выходит на арену');
-  launchThrow('enemy', enemyBaku, targetCard);
+  setStatus(`Соперник бросает: ${enemyBaku.name}!`, 'Вражеская сфера летит на арену');
+  launchThrow3D('enemy', enemyBaku, targetCard);
 }
 
 function prepareNextPlayerTurn() {
@@ -555,24 +991,30 @@ function prepareNextPlayerTurn() {
   state.selectedBakuIndex = nextIdx;
   state.phase = 'PLAYER_SELECT';
   renderDeckUI();
-  setStatus('Ваш ход: выберите бакугана и карту ворот', 'Наведите курсор на любую активную карту на поле');
+  refreshCardTextures();
+  setStatus('Ваш ход: выберите бакугана и карту ворот', 'Кликните по любой активной 3D-карте на арене');
 }
 
-function startBattle(cardId, fighters) {
+function startBattle3D(cardId, fighters) {
   state.phase = 'BATTLE';
   const card = state.cards.find(c => c.id === cardId);
   const playerFighter = fighters.find(f => f.side === 'player');
   const enemyFighter = fighters.find(f => f.side === 'enemy');
 
-  // При появлении духов 3D-модельки бакуганов исчезают
+  // При появлении духов 3D-модельки бакуганов исчезают!
   fighters.forEach(f => {
-    f.state = 'spirit';
-    f.anim = 0;
-    const pos = project3D(card.gx + (f.side === 'player' ? -0.22 : 0.22), card.gy, 45);
-    spawnParticles(pos.x, pos.y, ATTRIBUTES[f.baku.attr].glow, 40);
+    f.mode = 'spirit';
+    f.openMesh.visible = false;
+    f.spiritMesh.visible = true;
+    f.scaleAnim = 0.1;
+    spawnParticles3D(
+      new THREE.Vector3(f.spiritMesh.position.x, 2.2, f.spiritMesh.position.z),
+      ATTRIBUTES[f.baku.attr].glowHex,
+      45
+    );
   });
 
-  setStatus('БИТВА НА КАРТЕ ВОРОТ!', 'Призваны духи стихий — сравнение уровня G');
+  setStatus('БИТВА НА КАРТЕ ВОРОТ!', 'Призваны высокополигональные духи стихий');
 
   const pBonus = card.bonuses[playerFighter.baku.attr] || 0;
   const eBonus = card.bonuses[enemyFighter.baku.attr] || 0;
@@ -585,13 +1027,13 @@ function startBattle(cardId, fighters) {
   document.getElementById('p-baku-name').textContent = playerFighter.baku.name;
   document.getElementById('p-baku-attr').textContent = pAttr.name;
   document.getElementById('p-baku-g').textContent = `${playerFighter.baku.baseG}G`;
-  document.getElementById('p-baku-g').style.color = pAttr.glow;
+  document.getElementById('p-baku-g').style.color = pAttr.glowCss;
   document.getElementById('p-baku-bonus').textContent = '';
 
   document.getElementById('e-baku-name').textContent = enemyFighter.baku.name;
   document.getElementById('e-baku-attr').textContent = eAttr.name;
   document.getElementById('e-baku-g').textContent = `${enemyFighter.baku.baseG}G`;
-  document.getElementById('e-baku-g').style.color = eAttr.glow;
+  document.getElementById('e-baku-g').style.color = eAttr.glowCss;
   document.getElementById('e-baku-bonus').textContent = '';
 
   const banner = document.getElementById('battle-result-banner');
@@ -611,8 +1053,13 @@ function startBattle(cardId, fighters) {
     const loser = playerWins ? enemyFighter : playerFighter;
     const winner = playerWins ? playerFighter : enemyFighter;
 
-    const lPos = project3D(card.gx + (loser.side === 'player' ? -0.22 : 0.22), card.gy, 50);
-    spawnParticles(lPos.x, lPos.y, '#ffffff', 45);
+    spawnParticles3D(
+      new THREE.Vector3(loser.spiritMesh.position.x, 2.5, loser.spiritMesh.position.z),
+      0xffffff,
+      55
+    );
+    scene.remove(loser.openMesh);
+    scene.remove(loser.spiritMesh);
     state.occupants = state.occupants.filter(o => o !== loser);
 
     if (playerWins) {
@@ -625,15 +1072,20 @@ function startBattle(cardId, fighters) {
       banner.style.color = '#fb7185';
     }
     updateScoreUI();
-  }, 1300);
+  }, 1350);
 
   setTimeout(() => {
     overlay.classList.remove('active');
 
     // Карта ворот, на которой произошёл бой, исчезает с поля
-    const cPos = project3D(card.gx, card.gy, 0);
-    spawnParticles(cPos.x, cPos.y, '#38bdf8', 50);
+    spawnParticles3D(new THREE.Vector3(card.x, 0.3, card.z), 0x38bdf8, 60);
     card.active = false;
+    scene.remove(card.mesh);
+
+    state.occupants.filter(o => o.cardId === cardId).forEach(o => {
+      scene.remove(o.openMesh);
+      scene.remove(o.spiritMesh);
+    });
     state.occupants = state.occupants.filter(o => o.cardId !== cardId);
 
     if (state.playerScore >= 3 || state.enemyScore >= 3 || state.cards.every(c => !c.active)) {
@@ -641,7 +1093,7 @@ function startBattle(cardId, fighters) {
     } else {
       prepareNextPlayerTurn();
     }
-  }, 3400);
+  }, 3500);
 }
 
 function finishGame() {
@@ -656,382 +1108,93 @@ function finishGame() {
 function resetGame() {
   PLAYER_ROSTER.forEach(b => b.used = false);
   ENEMY_ROSTER.forEach(b => b.used = false);
-  state.playerScore = 0;
-  state.enemyScore = 0;
+  state.occupants.forEach(o => {
+    scene.remove(o.openMesh);
+    scene.remove(o.spiritMesh);
+  });
+  state.projectiles.forEach(p => scene.remove(p.mesh));
   state.occupants = [];
   state.projectiles = [];
-  state.particles = [];
-  state.cards = createGateCards();
+  state.playerScore = 0;
+  state.enemyScore = 0;
   state.selectedBakuIndex = 0;
+  state.cards = createGateCards();
   state.phase = 'PLAYER_SELECT';
   document.getElementById('modal-gameover').classList.remove('show');
   updateScoreUI();
   renderDeckUI();
-  setStatus('Выберите бакугана и кликните по карте ворот', 'Наведите курсор на карту на арене для броска');
+  refreshCardTextures();
+  setStatus('Выберите бакугана и кликните по 3D-карте ворот', 'Зажмите правую кнопку мыши для вращения камеры вокруг арены');
 }
 
-function drawArena() {
-  const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
-  bg.addColorStop(0, '#13203c');
-  bg.addColorStop(0.55, '#090f1e');
-  bg.addColorStop(1, '#04060d');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
+// --- ЦИКЛ АНИМАЦИИ ---
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  const elapsed = clock.getElapsedTime();
 
-  // Голографическая сетка арены
-  ctx.save();
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
-  ctx.lineWidth = 1;
-  for (let gx = -2.4; gx <= 2.4; gx += 0.4) {
-    const p1 = project3D(gx, -1.5, 0);
-    const p2 = project3D(gx, 1.5, 0);
-    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-  }
-  for (let gy = -1.5; gy <= 1.5; gy += 0.3) {
-    const p1 = project3D(-2.4, gy, 0);
-    const p2 = project3D(2.4, gy, 0);
-    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-  }
+  // Пульсация неонового кольца арены
+  outerRing.material.color.setHSL(0.55 + Math.sin(elapsed * 1.5) * 0.03, 0.9, 0.55);
 
-  // Внешнее неоновое кольцо арены
-  const c = project3D(0, 0, 0);
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.ellipse(c.x, c.y, Math.min(W * 0.46, 560), Math.min(H * 0.38, 265), 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawGateCards() {
-  for (const card of state.cards) {
-    if (!card.active) continue;
-    const p = project3D(card.gx, card.gy, 0);
-    const hw = 104 * p.scale;
-    const hh = 66 * p.scale;
-    const skew = 16 * p.scale;
-    const isHovered = state.hoveredCardId === card.id;
-
-    ctx.save();
-    // Тень карты
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.beginPath();
-    ctx.moveTo(p.x - hw + skew, p.y - hh + 8);
-    ctx.lineTo(p.x + hw - skew, p.y - hh + 8);
-    ctx.lineTo(p.x + hw + skew, p.y + hh + 8);
-    ctx.lineTo(p.x - hw - skew, p.y + hh + 8);
-    ctx.closePath();
-    ctx.fill();
-
-    // Поверхность карты
-    const grad = ctx.createLinearGradient(p.x, p.y - hh, p.x, p.y + hh);
-    grad.addColorStop(0, isHovered ? '#1e3a5f' : '#13233f');
-    grad.addColorStop(1, isHovered ? '#0f294a' : '#0b1528');
-    ctx.fillStyle = grad;
-    ctx.strokeStyle = isHovered ? '#38bdf8' : 'rgba(125, 211, 252, 0.55)';
-    ctx.lineWidth = isHovered ? 3.5 : 2;
-    if (isHovered) {
-      ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 22;
-    }
-
-    ctx.beginPath();
-    ctx.moveTo(p.x - hw + skew, p.y - hh);
-    ctx.lineTo(p.x + hw - skew, p.y - hh);
-    ctx.lineTo(p.x + hw + skew, p.y + hh);
-    ctx.lineTo(p.x - hw - skew, p.y + hh);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Внутренний энергетический контур
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, hw * 0.52, hh * 0.55, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Подпись бонуса активного выбранного бакугана
-    const selBaku = PLAYER_ROSTER[state.selectedBakuIndex];
-    if (selBaku && !selBaku.used) {
-      const bVal = card.bonuses[selBaku.attr];
-      ctx.fillStyle = isHovered ? '#fde047' : 'rgba(226, 232, 240, 0.78)';
-      ctx.font = `bold ${Math.round(12 * p.scale)}px Segoe UI`;
-      ctx.textAlign = 'center';
-      ctx.fillText(`+${bVal}G (${ATTRIBUTES[selBaku.attr].name})`, p.x, p.y + hh - 10 * p.scale);
-    }
-    ctx.restore();
-  }
-}
-
-function draw3DSphere(x, y, radius, attrKey, spin = 0) {
-  const attr = ATTRIBUTES[attrKey];
-  ctx.save();
-  ctx.translate(x, y);
-
-  // Тень под сферой
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
-  ctx.beginPath();
-  ctx.ellipse(0, radius * 0.95, radius * 0.95, radius * 0.35, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Объёмный корпус сферы
-  const grad = ctx.createRadialGradient(-radius * 0.35, -radius * 0.35, radius * 0.1, 0, 0, radius);
-  grad.addColorStop(0, attr.glow);
-  grad.addColorStop(0.45, attr.color);
-  grad.addColorStop(1, attr.dark);
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Механические линии стыков створок
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, radius * 0.96, radius * 0.32, spin, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.45, spin, spin + Math.PI);
-  ctx.stroke();
-
-  // Светящееся ядро в центре
-  ctx.fillStyle = '#fff';
-  ctx.shadowColor = attr.glow;
-  ctx.shadowBlur = 10;
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.16, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-// Объёмная 3D-модель раскрытого бакугана (исчезает при появлении духа)
-function drawOpenBakugan3D(x, y, scale, attrKey, facing, anim) {
-  const attr = ATTRIBUTES[attrKey];
-  const s = scale * Math.min(1, anim * 1.4);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(facing * s, s);
-
-  // Тень на карте
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.beginPath();
-  ctx.ellipse(0, 6, 30, 11, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Раскрытые боковые крылья-створки
-  ctx.fillStyle = attr.dark;
-  ctx.strokeStyle = attr.glow;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(-4, -14);
-  ctx.lineTo(-34, -34);
-  ctx.lineTo(-26, -8);
-  ctx.closePath();
-  ctx.fill(); ctx.stroke();
-
-  // Нижняя база-корпус
-  const bodyGrad = ctx.createLinearGradient(-16, -24, 16, 4);
-  bodyGrad.addColorStop(0, attr.glow);
-  bodyGrad.addColorStop(0.5, attr.color);
-  bodyGrad.addColorStop(1, attr.dark);
-  ctx.fillStyle = bodyGrad;
-  ctx.beginPath();
-  ctx.moveTo(-16, 2);
-  ctx.lineTo(-12, -20);
-  ctx.lineTo(10, -22);
-  ctx.lineTo(16, 2);
-  ctx.closePath();
-  ctx.fill(); ctx.stroke();
-
-  // Голова и рог, направленные на противника (вправо в локальных координатах)
-  ctx.fillStyle = attr.color;
-  ctx.beginPath();
-  ctx.moveTo(6, -20);
-  ctx.lineTo(26, -28);
-  ctx.lineTo(22, -14);
-  ctx.lineTo(8, -12);
-  ctx.closePath();
-  ctx.fill(); ctx.stroke();
-
-  // Светящийся глаз
-  ctx.fillStyle = '#fef08a';
-  ctx.beginPath();
-  ctx.arc(17, -21, 2.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-// Высокополигональный энергетический дух бакугана (заменяет модельку при появлении)
-function drawHighPolySpirit(x, y, scale, attrKey, facing, shape, time) {
-  const attr = ATTRIBUTES[attrKey];
-  const hover = Math.sin(time * 3.5) * 6;
-  ctx.save();
-  ctx.translate(x, y - 48 * scale + hover);
-  ctx.scale(facing * scale, scale);
-
-  // Энергетическая аура позади духа
-  const aura = ctx.createRadialGradient(0, -20, 6, 0, -20, 88);
-  aura.addColorStop(0, attr.glow);
-  aura.addColorStop(0.45, attr.color + '88');
-  aura.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = aura;
-  ctx.beginPath();
-  ctx.arc(0, -20, 88, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Высокополигональная фасеточная геометрия (многослойные полигоны с градиентами)
-  const facets = shape === 'golem' ? [
-    { pts: [[-28, 25], [-36, -15], [-12, -45], [0, 10]], c: attr.dark },
-    { pts: [[-12, -45], [14, -52], [22, -10], [0, 10]], c: attr.color },
-    { pts: [[14, -52], [38, -22], [30, 18], [22, -10]], c: attr.glow },
-    { pts: [[-28, 25], [0, 10], [30, 18], [4, 42]], c: attr.color },
-    { pts: [[10, -56], [34, -66], [26, -42]], c: '#ffffff' }
-  ] : [
-    // Крылья (многополигональные секции)
-    { pts: [[-8, -22], [-58, -68], [-44, -34]], c: attr.glow },
-    { pts: [[-8, -22], [-44, -34], [-52, -8]], c: attr.color },
-    { pts: [[-8, -22], [-52, -8], [-28, 6]], c: attr.dark },
-    // Торс и грудная пластина
-    { pts: [[-14, 24], [-18, -26], [8, -32], [14, 14]], c: attr.color },
-    { pts: [[-18, -26], [8, -32], [2, -8]], c: attr.glow },
-    { pts: [[-14, 24], [2, -8], [14, 14], [0, 44]], c: attr.dark },
-    // Шея и драконья/звериная голова лицом к сопернику
-    { pts: [[6, -28], [22, -56], [32, -44], [14, -18]], c: attr.color },
-    { pts: [[22, -56], [48, -50], [32, -44]], c: attr.glow },
-    { pts: [[32, -44], [46, -36], [24, -34]], c: attr.dark },
-    // Рога и гребень
-    { pts: [[20, -55], [6, -78], [26, -52]], c: '#ffffff' }
-  ];
-
-  for (const f of facets) {
-    ctx.fillStyle = f.c;
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(f.pts[0][0], f.pts[0][1]);
-    for (let i = 1; i < f.pts.length; i++) {
-      ctx.lineTo(f.pts[i][0], f.pts[i][1]);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Светящийся глаз духа
-  ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = '#ffffff';
-  ctx.shadowBlur = 12;
-  ctx.beginPath();
-  ctx.arc(31, -48, 3, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-function updateAndDraw() {
-  state.time += 0.016;
-  drawArena();
-  drawGateCards();
-
-  // Обновление и отрисовка летящих сфер
+  // Анимация летящих сфер со шлейфом
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
-    const pr = state.projectiles[i];
-    pr.t += 0.028;
-    const t = Math.min(1, pr.t);
-    const gx = pr.sx + (pr.tx - pr.sx) * t;
-    const gy = pr.sy + (pr.ty - pr.sy) * t;
-    const gz = Math.sin(t * Math.PI) * 145;
-    const p = project3D(gx, gy, gz);
+    const p = state.projectiles[i];
+    p.t += dt * 1.35;
+    const t = Math.min(1, p.t);
+    p.mesh.position.lerpVectors(p.startPos, p.targetPos, t);
+    p.mesh.position.y += Math.sin(t * Math.PI) * 5.2;
+    p.mesh.rotation.x += dt * 16;
+    p.mesh.rotation.z += dt * 10;
 
-    pr.trail.push({ x: p.x, y: p.y });
-    if (pr.trail.length > 14) pr.trail.shift();
-
-    const attr = ATTRIBUTES[pr.baku.attr];
-    for (let k = 0; k < pr.trail.length; k++) {
-      const pt = pr.trail[k];
-      const alpha = (k / pr.trail.length) * 0.55;
-      ctx.fillStyle = attr.glow + Math.floor(alpha * 255).toString(16).padStart(2, '0');
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, (k / pr.trail.length) * 14 * p.scale, 0, Math.PI * 2);
-      ctx.fill();
+    p.trailTimer += dt;
+    if (p.trailTimer > 0.025) {
+      p.trailTimer = 0;
+      spawnParticles3D(p.mesh.position, ATTRIBUTES[p.baku.attr].glowHex, 2);
     }
-
-    draw3DSphere(p.x, p.y, 18 * p.scale, pr.baku.attr, pr.t * 14);
 
     if (t >= 1) {
       state.projectiles.splice(i, 1);
-      handleLanding(pr);
+      handleLanding3D(p);
     }
   }
 
-  // Сортировка объектов на карте по глубине Y
-  const sortedOcc = [...state.occupants].sort((a, b) => {
-    const ca = state.cards.find(c => c.id === a.cardId);
-    const cb = state.cards.find(c => c.id === b.cardId);
-    return (ca ? ca.gy : 0) - (cb ? cb.gy : 0);
-  });
-
-  for (const occ of sortedOcc) {
-    const card = state.cards.find(c => c.id === occ.cardId);
-    if (!card || !card.active) continue;
-    occ.anim = Math.min(1, occ.anim + 0.04);
-
-    const sameCard = state.occupants.filter(o => o.cardId === occ.cardId);
-    // Если два бакугана на одной карте — стоят строго лицом друг к другу
-    const offsetX = occ.side === 'player' ? -0.25 : 0.25;
-    const facing = occ.side === 'player' ? 1 : -1;
-    const p = project3D(card.gx + offsetX, card.gy, 0);
-
-    if (occ.state === 'open') {
-      drawOpenBakugan3D(p.x, p.y, p.scale * 1.15, occ.baku.attr, facing, occ.anim);
-    } else if (occ.state === 'spirit') {
-      // Моделька бакугана скрыта, отображается только высокополигональный дух
-      drawHighPolySpirit(p.x, p.y, p.scale * 1.15, occ.baku.attr, facing, occ.baku.shape, state.time);
-    }
-
-    // Подпись G над бойцом на поле
-    if (sameCard.length < 2) {
-      ctx.save();
-      ctx.fillStyle = ATTRIBUTES[occ.baku.attr].glow;
-      ctx.font = `bold ${Math.round(13 * p.scale)}px Segoe UI`;
-      ctx.textAlign = 'center';
-      ctx.fillText(`${occ.baku.name} (${occ.baku.baseG}G)`, p.x, p.y - 44 * p.scale);
-      ctx.restore();
+  // Анимация раскрытых 3D-моделей и парящих духов
+  for (const occ of state.occupants) {
+    occ.scaleAnim = Math.min(1, occ.scaleAnim + dt * 3.2);
+    const s = occ.scaleAnim;
+    if (occ.mode === 'open') {
+      occ.openMesh.scale.set(s, s, s);
+    } else if (occ.mode === 'spirit') {
+      occ.spiritMesh.scale.set(s, s, s);
+      occ.spiritMesh.position.y = 0.25 + Math.sin(elapsed * 3.2) * 0.25;
     }
   }
 
-  // Частицы эффектов
+  // Анимация частиц
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const pt = state.particles[i];
-    pt.x += pt.vx;
-    pt.y += pt.vy;
+    pt.mesh.position.add(pt.vel);
+    pt.vel.y -= 0.004;
     pt.life -= pt.decay;
+    pt.mesh.material.opacity = Math.max(0, pt.life);
+    pt.mesh.scale.setScalar(Math.max(0.01, pt.life));
     if (pt.life <= 0) {
+      scene.remove(pt.mesh);
+      pt.mesh.geometry.dispose();
+      pt.mesh.material.dispose();
       state.particles.splice(i, 1);
-      continue;
     }
-    ctx.save();
-    ctx.globalAlpha = pt.life;
-    ctx.fillStyle = pt.color;
-    ctx.shadowColor = pt.color;
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
   }
 
-  requestAnimationFrame(updateAndDraw);
+  renderer.render(scene, camera);
 }
 
 state.cards = createGateCards();
 updateScoreUI();
 renderDeckUI();
-updateAndDraw();
+refreshCardTextures();
+animate();
 </script>
 </body>
 </html>
