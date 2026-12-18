@@ -1,0 +1,86 @@
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+body { background: #070913; color: #f1f5f9; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden; }
+#canvas-container { position: fixed; inset: 0; z-index: 1; }
+
+.hud-top {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 10;
+  display: flex; align-items: center; gap: 20px; background: rgba(12, 18, 34, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.4); padding: 10px 24px; border-radius: 999px;
+}
+.score-box { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+.score-val { font-size: 22px; color: #38bdf8; min-width: 24px; text-align: center; }
+.score-val.enemy { color: #f43f5e; }
+.status-pill {
+  padding: 6px 16px; border-radius: 999px; background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.4); font-size: 14px; font-weight: 600;
+  color: #e0f2fe; text-align: center; min-width: 260px;
+}
+.controls-hint {
+  position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 10;
+  font-size: 12px; color: #94a3b8; background: rgba(15, 23, 42, 0.7);
+  padding: 4px 14px; border-radius: 999px; pointer-events: none;
+}
+
+.gate-banner {
+  position: fixed; top: 112px; left: 50%; transform: translateX(-50%) scale(0.9); z-index: 15;
+  background: rgba(15, 23, 42, 0.96); border: 2px solid #f59e0b; border-radius: 16px;
+  padding: 14px 28px; text-align: center; opacity: 0; pointer-events: none; transition: all 0.35s ease;
+}
+.gate-banner.active { opacity: 1; transform: translateX(-50%) scale(1); }
+.gate-banner-tag { font-size: 11px; color: #fbbf24; font-weight: 800; }
+.gate-banner-title { font-size: 20px; font-weight: 800; margin: 4px 0; }
+.gate-banner-desc { font-size: 14px; color: #cbd5e1; }
+
+.battle-overlay {
+  position: fixed; inset: 0; z-index: 14; pointer-events: none; display: flex;
+  justify-content: space-between; align-items: center; padding: 0 6vw; opacity: 0; transition: opacity 0.3s;
+}
+.battle-overlay.active { opacity: 1; }
+.fighter-card {
+  background: rgba(10, 15, 28, 0.9); border: 2px solid #38bdf8;
+  border-radius: 18px; padding: 18px 26px; min-width: 200px;
+}
+.fighter-card.enemy { border-color: #f43f5e; text-align: right; }
+.fighter-role { font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
+.fighter-name { font-size: 20px; font-weight: 800; }
+.fighter-attr { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.fighter-g { font-size: 34px; font-weight: 900; color: #38bdf8; }
+.fighter-card.enemy .fighter-g { color: #fb7185; }
+
+.deck-bar {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 10;
+  display: flex; gap: 14px; background: rgba(12, 18, 34, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3); padding: 12px 18px; border-radius: 20px;
+}
+.baku-slot {
+  width: 145px; padding: 10px 12px; border-radius: 14px; background: rgba(30, 41, 59, 0.8);
+  border: 2px solid rgba(148, 163, 184, 0.25); cursor: pointer;
+}
+.baku-slot.selected { border-color: #fbbf24; background: #334155; }
+.baku-slot.disabled { opacity: 0.45; cursor: not-allowed; }
+.slot-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
+.slot-name { font-size: 15px; font-weight: 800; margin: 4px 0; }
+.slot-g { font-size: 14px; font-weight: 700; color: #38bdf8; }
+
+.modal-end, .setup-screen {
+  position: fixed; inset: 0; z-index: 30; background: rgba(5, 8, 18, 0.92);
+  display: none; align-items: center; justify-content: center;
+}
+.modal-end.active, .setup-screen.active { display: flex; }
+.modal-card, .setup-card {
+  background: #0f172a; border: 2px solid #38bdf8; border-radius: 24px;
+  padding: 30px 36px; text-align: center; max-width: 700px; width: 92vw;
+}
+.setup-card h1 { font-size: 24px; margin-bottom: 6px; }
+.setup-sub, #end-desc { color: #94a3b8; font-size: 14px; margin-top: 6px; }
+.setup-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
+.pick-card {
+  background: #1e293b; border: 2px solid rgba(148, 163, 184, 0.25);
+  border-radius: 16px; padding: 14px; cursor: pointer; text-align: left;
+}
+.pick-card.picked { border-color: #fbbf24; background: #293548; }
+.btn-restart, .btn-start {
+  margin-top: 12px; background: #0284c7; color: #fff; border: none;
+  padding: 12px 32px; font-size: 16px; font-weight: 800; border-radius: 12px; cursor: pointer;
+}
+.btn-start:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
