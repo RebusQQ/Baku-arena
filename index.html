@@ -175,14 +175,8 @@
       cursor: pointer;
     }
   </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://jsdelivr.net",
-        "three/addons/": "https://jsdelivr.net"
-      }
-    }
-  </script>
+    <script src="https://unpkg.com"></script>
+  <script src="https://unpkg.com"></script>
 </head>
 <body>
   <div id="canvas-container"></div>
@@ -225,9 +219,7 @@
       <button class="btn-restart" onclick="location.reload()">Играть снова</button>
     </div>
   </div>
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  <script>
 
     const ATTRIBUTES = {
       Pyrus:   { name: 'Пайрус',   color: 0xff3b1f, hex: '#ff3b1f', glow: 0xff7847 },
@@ -336,7 +328,7 @@
     renderer.shadowMap.enabled = true;
     container.appendChild(renderer.domElement);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.maxPolarAngle = Math.PI / 2.15;
