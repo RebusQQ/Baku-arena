@@ -4,116 +4,47 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BakuArena 3D</title>
+  <link rel="icon" href="data:," />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body {
-      background: #070913;
-      color: #f1f5f9;
-      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
-      overflow: hidden;
-      width: 100vw;
-      height: 100vh;
-    }
-    canvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-      cursor: grab;
-    }
-    canvas:active { cursor: grabbing; }
+    body { background: #070913; color: #f1f5f9; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden; }
+    #canvas-container { position: fixed; inset: 0; z-index: 1; }
     .hud-top {
-      position: fixed;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      background: rgba(12, 18, 34, 0.88);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      padding: 10px 24px;
-      border-radius: 999px;
-      box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 10;
+      display: flex; align-items: center; gap: 20px; background: rgba(12, 18, 34, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.4); padding: 10px 24px; border-radius: 999px;
     }
-    .score-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 16px;
-    }
+    .score-box { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
     .score-val { font-size: 22px; color: #38bdf8; min-width: 24px; text-align: center; }
     .score-val.enemy { color: #f43f5e; }
     .status-pill {
-      padding: 6px 16px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.15);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      font-size: 14px;
-      font-weight: 600;
-      color: #e0f2fe;
-      text-align: center;
-      min-width: 260px;
+      padding: 6px 16px; border-radius: 999px; background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4); font-size: 14px; font-weight: 600;
+      color: #e0f2fe; text-align: center; min-width: 260px;
     }
     .controls-hint {
-      position: fixed;
-      top: 72px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 10;
-      font-size: 12px;
-      color: #94a3b8;
-      background: rgba(15, 23, 42, 0.7);
-      padding: 4px 14px;
-      border-radius: 999px;
-      pointer-events: none;
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 10;
+      font-size: 12px; color: #94a3b8; background: rgba(15, 23, 42, 0.7);
+      padding: 4px 14px; border-radius: 999px; pointer-events: none;
     }
     .gate-banner {
-      position: fixed;
-      top: 112px;
-      left: 50%;
-      transform: translateX(-50%) scale(0.9);
-      z-index: 15;
-      background: rgba(15, 23, 42, 0.96);
-      border: 2px solid #f59e0b;
-      box-shadow: 0 0 35px rgba(245, 158, 11, 0.5);
-      border-radius: 16px;
-      padding: 14px 28px;
-      text-align: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.35s ease;
+      position: fixed; top: 112px; left: 50%; transform: translateX(-50%) scale(0.9); z-index: 15;
+      background: rgba(15, 23, 42, 0.96); border: 2px solid #f59e0b;
+      box-shadow: 0 0 35px rgba(245, 158, 11, 0.5); border-radius: 16px;
+      padding: 14px 28px; text-align: center; opacity: 0; pointer-events: none; transition: all 0.35s ease;
     }
     .gate-banner.active { opacity: 1; transform: translateX(-50%) scale(1); }
-    .gate-banner-tag {
-      font-size: 11px;
-      letter-spacing: 2px;
-      color: #fbbf24;
-      font-weight: 800;
-      margin-bottom: 4px;
-    }
-    .gate-banner-title { font-size: 20px; font-weight: 800; color: #fff; }
-    .gate-banner-desc { font-size: 14px; color: #cbd5e1; margin-top: 4px; }
+    .gate-banner-tag { font-size: 11px; letter-spacing: 2px; color: #fbbf24; font-weight: 800; }
+    .gate-banner-title { font-size: 20px; font-weight: 800; color: #fff; margin: 4px 0; }
+    .gate-banner-desc { font-size: 14px; color: #cbd5e1; }
     .battle-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 14;
-      pointer-events: none;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0 6vw;
-      opacity: 0;
-      transition: opacity 0.3s ease;
+      position: fixed; inset: 0; z-index: 14; pointer-events: none; display: flex;
+      justify-content: space-between; align-items: center; padding: 0 6vw; opacity: 0; transition: opacity 0.3s;
     }
     .battle-overlay.active { opacity: 1; }
     .fighter-card {
-      background: rgba(10, 15, 28, 0.9);
-      border: 2px solid #38bdf8;
-      border-radius: 18px;
-      padding: 18px 26px;
-      min-width: 200px;
+      background: rgba(10, 15, 28, 0.9); border: 2px solid #38bdf8;
+      border-radius: 18px; padding: 18px 26px; min-width: 200px;
     }
     .fighter-card.enemy { border-color: #f43f5e; text-align: right; }
     .fighter-role { font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
@@ -122,80 +53,42 @@
     .fighter-g { font-size: 34px; font-weight: 900; color: #38bdf8; }
     .fighter-card.enemy .fighter-g { color: #fb7185; }
     .deck-bar {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 10;
-      display: flex;
-      gap: 14px;
-      background: rgba(12, 18, 34, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      padding: 12px 18px;
-      border-radius: 20px;
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 10;
+      display: flex; gap: 14px; background: rgba(12, 18, 34, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3); padding: 12px 18px; border-radius: 20px;
     }
     .baku-slot {
-      width: 145px;
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: rgba(30, 41, 59, 0.8);
-      border: 2px solid rgba(148, 163, 184, 0.25);
-      cursor: pointer;
+      width: 145px; padding: 10px 12px; border-radius: 14px; background: rgba(30, 41, 59, 0.8);
+      border: 2px solid rgba(148, 163, 184, 0.25); cursor: pointer;
     }
     .baku-slot.selected { border-color: #fbbf24; background: #334155; }
     .baku-slot.disabled { opacity: 0.45; cursor: not-allowed; }
-    .slot-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 700;
-    }
+    .slot-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
     .slot-name { font-size: 15px; font-weight: 800; margin: 4px 0; }
     .slot-g { font-size: 14px; font-weight: 700; color: #38bdf8; }
     .modal-end {
-      position: fixed;
-      inset: 0;
-      z-index: 30;
-      background: rgba(5, 8, 18, 0.88);
-      display: none;
-      align-items: center;
-      justify-content: center;
+      position: fixed; inset: 0; z-index: 30; background: rgba(5, 8, 18, 0.88);
+      display: none; align-items: center; justify-content: center;
     }
     .modal-end.active { display: flex; }
     .modal-card {
-      background: #0f172a;
-      border: 2px solid #38bdf8;
-      border-radius: 24px;
-      padding: 36px 48px;
-      text-align: center;
+      background: #0f172a; border: 2px solid #38bdf8; border-radius: 24px;
+      padding: 36px 48px; text-align: center;
     }
     .btn-restart {
-      margin-top: 20px;
-      background: #0284c7;
-      color: #fff;
-      border: none;
-      padding: 12px 32px;
-      font-size: 16px;
-      font-weight: 800;
-      border-radius: 12px;
-      cursor: pointer;
+      margin-top: 20px; background: #0284c7; color: #fff; border: none;
+      padding: 12px 32px; font-size: 16px; font-weight: 800; border-radius: 12px; cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <canvas id="game"></canvas>
+  <div id="canvas-container"></div>
   <div class="hud-top">
-    <div class="score-box">
-      <span>ИГРОК</span>
-      <span class="score-val" id="player-score">0</span>
-    </div>
-    <div class="status-pill" id="status-text">Выберите бакугана и карту ворот</div>
-    <div class="score-box">
-      <span class="score-val enemy" id="enemy-score">0</span>
-      <span>СОПЕРНИК</span>
-    </div>
+    <div class="score-box"><span>ИГРОК</span><span class="score-val" id="player-score">0</span></div>
+    <div class="status-pill" id="status-text">Загрузка 3D-арены...</div>
+    <div class="score-box"><span class="score-val enemy" id="enemy-score">0</span><span>СОПЕРНИК</span></div>
   </div>
-  <div class="controls-hint">Вращение камеры: зажмите мышь • Зум: колёсико • Бросок: клик по карте ворот</div>
+  <div class="controls-hint">Камера: зажмите ЛКМ/ПКМ и тяните • Зум: колёсико • Бросок: клик по карте</div>
   <div class="gate-banner" id="gate-banner">
     <div class="gate-banner-tag">КАРТА ВОРОТ ОТКРЫТА!</div>
     <div class="gate-banner-title" id="gate-title"></div>
@@ -223,574 +116,462 @@
       <button class="btn-restart" onclick="location.reload()">Играть снова</button>
     </div>
   </div>
-
   <script>
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
+    function loadScript(src) {
+      return new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = res;
+        s.onerror = rej;
+        document.head.appendChild(s);
+      });
+    }
 
-    const ATTRS = {
-      Pyrus:    { name: 'Пайрус',   main: '#ef4444', dark: '#7f1d1d', glow: '#fca5a5' },
-      Darkus:   { name: 'Даркус',   main: '#a855f7', dark: '#3b0764', glow: '#e9d5ff' },
-      Ventus:   { name: 'Вентус',   main: '#10b981', dark: '#064e3b', glow: '#6ee7b7' },
-      Haos:     { name: 'Хаос',     main: '#eab308', dark: '#713f12', glow: '#fef08a' },
-      Aquos:    { name: 'Аквос',    main: '#0ea5e9', dark: '#0c4a6e', glow: '#7dd3fc' },
-      Subterra: { name: 'Сабтерра', main: '#d97706', dark: '#78350f', glow: '#fcd34d' }
-    };
+    (async function boot() {
+      const cdn = 'https://jsdelivr.net' + '/npm/three@0.128.0';
+      await loadScript(cdn + '/build/three.min.js');
+      await loadScript(cdn + '/examples/js/controls/OrbitControls.js');
+      initGame();
+    })();
 
-    const PLAYER_DECK = [
-      { id: 'drago',    name: 'Драгоноид', attr: 'Pyrus',   baseG: 400, shape: 'dragon' },
-      { id: 'skyress',  name: 'Скайресс',  attr: 'Ventus',  baseG: 380, shape: 'phoenix' },
-      { id: 'tigrerra', name: 'Тигрерра',  attr: 'Haos',    baseG: 390, shape: 'tiger' }
-    ];
-
-    const ENEMY_DECK = [
-      { id: 'hydranoid', name: 'Гидраноид', attr: 'Darkus',   baseG: 410, shape: 'hydra' },
-      { id: 'preyas',    name: 'Прейяс',    attr: 'Aquos',    baseG: 370, shape: 'warrior' },
-      { id: 'gorem',     name: 'Горем',     attr: 'Subterra', baseG: 400, shape: 'golem' }
-    ];
-    const GATE_CARDS_POOL = [
-      {
-        title: 'Пылающий вулкан',
-        desc: 'Бакуган Пайруса получает +150G',
-        accent: '#ef4444',
-        apply: (p, e) => {
-          if (p.attr === 'Pyrus') p.currentG += 150;
-          if (e.attr === 'Pyrus') e.currentG += 150;
-        }
-      },
-      {
-        title: 'Бездна Даркуса',
-        desc: 'Бакуган Даркуса получает +150G',
-        accent: '#a855f7',
-        apply: (p, e) => {
-          if (p.attr === 'Darkus') p.currentG += 150;
-          if (e.attr === 'Darkus') e.currentG += 150;
-        }
-      },
-      {
-        title: 'Штормовой вихрь',
-        desc: 'Бакуганы Вентуса и Аквоса +140G',
-        accent: '#10b981',
-        apply: (p, e) => {
-          if (p.attr === 'Ventus' || p.attr === 'Aquos') p.currentG += 140;
-          if (e.attr === 'Ventus' || e.attr === 'Aquos') e.currentG += 140;
-        }
-      },
-      {
-        title: 'Сияние Хаоса',
-        desc: 'Бакуганы Хаоса и Сабтерры +140G',
-        accent: '#eab308',
-        apply: (p, e) => {
-          if (p.attr === 'Haos' || p.attr === 'Subterra') p.currentG += 140;
-          if (e.attr === 'Haos' || e.attr === 'Subterra') e.currentG += 140;
-        }
-      },
-      {
-        title: 'Обмен силой',
-        desc: 'Бойцы меняются уровнем G',
-        accent: '#38bdf8',
-        apply: (p, e) => {
-          const tmp = p.currentG;
-          p.currentG = e.currentG;
-          e.currentG = tmp;
-        }
-      },
-      {
-        title: 'Поле инверсии',
-        desc: 'Побеждает бакуган с МЕНЬШИМ G!',
-        accent: '#f43f5e',
-        invert: true,
-        apply: () => {}
-      },
-      {
-        title: 'Поглотитель энергии',
-        desc: 'Забирает 100G у пришедшего последним',
-        accent: '#f59e0b',
-        apply: (p, e, last) => {
-          if (last === 'enemy') {
-            const d = Math.min(100, e.currentG);
-            e.currentG -= d;
-            p.currentG += d;
-          } else {
-            const d = Math.min(100, p.currentG);
-            p.currentG -= d;
-            e.currentG += d;
-          }
-        }
-      }
-    ];
-
-    // Автономный 3D-движок перспективы с вращением и зумом камеры
-    const cam = { yaw: 0, pitch: 0.72, dist: 680 };
-
-    function project(x, y, z) {
-      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
-      const rx = x * cy - z * sy;
-      const rz = x * sy + z * cy;
-      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-      const ry = y * cp - rz * sp;
-      const finalZ = y * sp + rz * cp + cam.dist;
-      const fov = 720;
-      const scale = fov / Math.max(120, finalZ);
-      return {
-        x: canvas.width / 2 + rx * scale,
-        y: canvas.height / 2 - ry * scale,
-        scale,
-        depth: finalZ
+    function initGame() {
+      const ATTRIBUTES = {
+        Pyrus:   { name: 'Пайрус',   color: 0xff3b1f, hex: '#ff3b1f', glow: 0xff7847 },
+        Darkus:  { name: 'Даркус',   color: 0x9333ea, hex: '#a855f7', glow: 0xc084fc },
+        Ventus:  { name: 'Вентус',   color: 0x10b981, hex: '#10b981', glow: 0x6ee7b7 },
+        Haos:    { name: 'Хаос',     color: 0xfacc15, hex: '#facc15', glow: 0xfef08a },
+        Aquos:   { name: 'Аквос',    color: 0x0ea5e9, hex: '#38bdf8', glow: 0x7dd3fc },
+        Subterra:{ name: 'Сабтерра', color: 0xd97706, hex: '#f59e0b', glow: 0xfcd34d }
       };
-    }
 
-    function drawPoly3D(pts, fill, stroke, lineWidth = 2) {
-      const proj = pts.map(p => project(p[0], p[1], p[2]));
-      ctx.beginPath();
-      ctx.moveTo(proj[0].x, proj[0].y);
-      for (let i = 1; i < proj.length; i++) ctx.lineTo(proj[i].x, proj[i].y);
-      ctx.closePath();
-      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
-      return proj;
-    }
-    function drawArena() {
-      const bg = ctx.createRadialGradient(
-        canvas.width / 2, canvas.height / 2, 50,
-        canvas.width / 2, canvas.height / 2, canvas.width * 0.7
-      );
-      bg.addColorStop(0, '#0f172a');
-      bg.addColorStop(1, '#050811');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Внешнее и внутреннее неоновые кольца 3D-арены
-      const segs = 64;
-      const outer = [], inner = [];
-      for (let i = 0; i < segs; i++) {
-        const a = (i / segs) * Math.PI * 2;
-        outer.push([Math.cos(a) * 340, 0, Math.sin(a) * 340]);
-        inner.push([Math.cos(a) * 210, 0, Math.sin(a) * 210]);
-      }
-      drawPoly3D(outer, 'rgba(15, 23, 42, 0.85)', '#38bdf8', 3);
-      drawPoly3D(inner, null, 'rgba(56, 189, 248, 0.25)', 2);
-    }
-
-    function drawGateCard3D(card) {
-      const hw = 95, hd = 135;
-      const cx = card.x, cz = card.z;
-      const lift = card.flipProgress > 0 ? Math.sin(card.flipProgress * Math.PI) * 45 : 0;
-      const flipCos = Math.cos(card.flipProgress * Math.PI);
-      const curHw = hw * Math.abs(flipCos);
-
-      const corners = [
-        [cx - curHw, lift + 2, cz - hd],
-        [cx + curHw, lift + 2, cz - hd],
-        [cx + curHw, lift + 2, cz + hd],
-        [cx - curHw, lift + 2, cz + hd]
+      const PLAYER_DECK = [
+        { id: 'drago',    name: 'Драгоноид', attr: 'Pyrus',   baseG: 400, shape: 'dragon' },
+        { id: 'skyress',  name: 'Скайресс',  attr: 'Ventus',  baseG: 380, shape: 'phoenix' },
+        { id: 'tigrerra', name: 'Тигрерра',  attr: 'Haos',    baseG: 390, shape: 'tiger' }
       ];
-      const isFront = card.flipProgress >= 0.5;
-      const fill = isFront ? '#090d16' : '#1e293b';
-      const border = isFront ? card.data.accent : (card.hover ? '#fbbf24' : '#38bdf8');
-      const proj = drawPoly3D(corners, fill, border, 3.5);
 
-      // Сохраняем экранный контур для клика мышью
-      card.screenPoly = proj;
+      const ENEMY_DECK = [
+        { id: 'hydranoid', name: 'Гидраноид', attr: 'Darkus',   baseG: 410, shape: 'hydra' },
+        { id: 'preyas',    name: 'Прейяс',    attr: 'Aquos',    baseG: 370, shape: 'warrior' },
+        { id: 'gorem',     name: 'Горем',     attr: 'Subterra', baseG: 400, shape: 'golem' }
+      ];
 
-      const center = project(cx, lift + 4, cz);
-      ctx.save();
-      ctx.translate(center.x, center.y);
-      ctx.scale(center.scale * Math.max(0.15, Math.abs(flipCos)), center.scale);
-      ctx.textAlign = 'center';
-      if (!isFront) {
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillText('GATE CARD', 0, -6);
-        ctx.fillStyle = '#fbbf24';
-        ctx.font = 'bold 13px sans-serif';
-        ctx.fillText('BAKUGAN ARENA', 0, 16);
-      } else {
-        ctx.fillStyle = card.data.accent;
-        ctx.font = 'bold 17px sans-serif';
-        ctx.fillText(card.data.title.toUpperCase(), 0, -14);
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '13px sans-serif';
-        ctx.fillText(card.data.desc, 0, 12);
-      }
-      ctx.restore();
-    }
-
-    // 3D-сфера бакугана до броска и в полёте
-    function drawSphere3D(x, y, z, attrKey, spin) {
-      const cfg = ATTRS[attrKey];
-      const p = project(x, y, z);
-      const r = 18 * p.scale;
-
-      // Шлейф в полёте
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, r * 1.45, 0, Math.PI * 2);
-      ctx.fillStyle = cfg.main + '33';
-      ctx.fill();
-
-      const grad = ctx.createRadialGradient(p.x - r * 0.3, p.y - r * 0.3, r * 0.1, p.x, p.y, r);
-      grad.addColorStop(0, cfg.glow);
-      grad.addColorStop(0.55, cfg.main);
-      grad.addColorStop(1, cfg.dark);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      // Механический шов раскрытия
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(spin);
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 2.2 * p.scale;
-      ctx.beginPath();
-      ctx.moveTo(-r, 0);
-      ctx.lineTo(r, 0);
-      ctx.stroke();
-      ctx.restore();
-    }
-    // Объёмная 3D-модель раскрывшегося бакугана на карте ворот (лицом к противнику)
-    function drawOpenedBakugan3D(x, z, attrKey, facingDir) {
-      const cfg = ATTRS[attrKey];
-      const base = project(x, 0, z);
-      const s = base.scale;
-
-      // Тень на карте
-      ctx.beginPath();
-      ctx.ellipse(base.x, base.y, 24 * s, 12 * s, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fill();
-
-      // Крылья-створки
-      const wOff = 24 * s;
-      drawPoly3D([
-        [x - 32, 22, z], [x - 8, 28, z], [x - 10, 12, z]
-      ], cfg.main, '#f8fafc', 1.5);
-      drawPoly3D([
-        [x + 32, 22, z], [x + 8, 28, z], [x + 10, 12, z]
-      ], cfg.main, '#f8fafc', 1.5);
-
-      // Корпус и голова, повёрнутая лицом к сопернику
-      const body = project(x, 18, z);
-      ctx.beginPath();
-      ctx.arc(body.x, body.y, 17 * s, 0, Math.PI * 2);
-      ctx.fillStyle = cfg.main;
-      ctx.fill();
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 2 * s;
-      ctx.stroke();
-
-      const head = project(x, 34, z + facingDir * 10);
-      ctx.beginPath();
-      ctx.moveTo(head.x, head.y - 12 * s);
-      ctx.lineTo(head.x - 9 * s, head.y + 6 * s);
-      ctx.lineTo(head.x + 9 * s, head.y + 6 * s);
-      ctx.closePath();
-      ctx.fillStyle = cfg.glow;
-      ctx.fill();
-    }
-
-    // Высокополигональный дух бакугана (при его появлении 3D-моделька исчезает)
-    function drawSpirit3D(x, z, baku, facingDir, time) {
-      const cfg = ATTRS[baku.attr];
-      const hoverY = 12 + Math.sin(time * 0.004) * 5;
-      const ground = project(x, 2, z);
-      const s = ground.scale;
-
-      // Энергетическое кольцо призыва
-      ctx.beginPath();
-      ctx.ellipse(ground.x, ground.y, 44 * s, 20 * s, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = cfg.glow;
-      ctx.lineWidth = 3 * s;
-      ctx.stroke();
-
-      // Плавные многосегментные крылья духа
-      [-1, 1].forEach(side => {
-        const pts = [];
-        for (let i = 0; i <= 12; i++) {
-          const t = i / 12;
-          const wx = x + side * (14 + Math.sin(t * Math.PI) * 58);
-          const wy = hoverY + 42 + Math.sin(t * Math.PI * 1.2) * 34;
-          const wz = z - facingDir * (8 + t * 14);
-          pts.push([wx, wy, wz]);
-        }
-        pts.push([x + side * 10, hoverY + 25, z]);
-        drawPoly3D(pts, cfg.main + 'aa', cfg.glow, 2);
-      });
-
-      // Скульптурный торс духа
-      const torsoPts = [];
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2;
-        torsoPts.push([
-          x + Math.cos(a) * 18,
-          hoverY + 45 + Math.sin(a) * 34,
-          z
-        ]);
-      }
-      drawPoly3D(torsoPts, cfg.main + 'dd', cfg.glow, 2.5);
-
-      // Голова / три головы у Гидраноида
-            let heads = new Array(1);
-      heads[0] = 0;
-      if (baku.shape === 'hydra') {
-        heads = new Array(-18, 0, 18);
-      }
-      heads.forEach((hx, idx) => {
-        const hy = hoverY + 86 + (idx === 1 ? 8 : 0);
-        const hz = z + facingDir * 16;
-        drawPoly3D([
-          [x + hx * 0.5, hoverY + 68, z],
-          [x + hx - 8, hy, hz - 6],
-          [x + hx, hy + 14, hz + facingDir * 12],
-          [x + hx + 8, hy, hz - 6]
-        ], cfg.glow, '#ffffff', 1.5);
-      });
-    }
-    let playerScore = 0, enemyScore = 0;
-    let selectedIdx = 0, isBusy = false;
-    let flyingSphere = null;
-
-    // Изначально на поле ровно 2 крупные карты ворот
-    const gateCards = [
-      { slot: 0, x: -135, z: 0, data: null, flipProgress: 0, player: null, enemy: null, last: null, hover: false },
-      { slot: 1, x:  135, z: 0, data: null, flipProgress: 0, player: null, enemy: null, last: null, hover: false }
-    ];
-
-    function resetCard(card) {
-      card.data = GATE_CARDS_POOL[Math.floor(Math.random() * GATE_CARDS_POOL.length)];
-      card.flipProgress = 0;
-      card.player = null;
-      card.enemy = null;
-      card.last = null;
-      card.visible = true;
-    }
-    resetCard(gateCards[0]);
-    resetCard(gateCards[1]);
-
-    const deckBar = document.getElementById('deck-bar');
-    function renderDeck() {
-      deckBar.innerHTML = '';
-      PLAYER_DECK.forEach((baku, idx) => {
-        const attr = ATTRS[baku.attr];
-        const onField = gateCards.some(c => c.visible && c.player && c.player.id === baku.id);
-        const div = document.createElement('div');
-        div.className = 'baku-slot' +
-          (selectedIdx === idx ? ' selected' : '') +
-          (onField || isBusy ? ' disabled' : '');
-        div.innerHTML = `<div class="slot-top">
-          <span style="color:${attr.glow}">${attr.name}</span>
-          <span>${onField ? 'НА ПОЛЕ' : 'ГОТОВ'}</span>
-        </div>
-        <div class="slot-name">${baku.name}</div>
-        <div class="slot-g">${baku.baseG}G</div>`;
-        div.onclick = () => {
-          if (onField || isBusy) return;
-          selectedIdx = idx;
-          renderDeck();
-        };
-        deckBar.appendChild(div);
-      });
-    }
-    renderDeck();
-
-    const setStatus = t => { document.getElementById('status-text').textContent = t; };
-    const wait = ms => new Promise(r => setTimeout(r, ms));
-
-    function throwBakugan(baku, owner, card) {
-      return new Promise(resolve => {
-        const startZ = owner === 'player' ? 310 : -310;
-        const targetZ = owner === 'player' ? 58 : -58;
-        const t0 = performance.now();
-        const dur = 600;
-        function step(now) {
-          const t = Math.min(1, (now - t0) / dur);
-          const ease = 1 - Math.pow(1 - t, 3);
-          flyingSphere = {
-            x: card.x * ease,
-            y: 18 + Math.sin(t * Math.PI) * 95,
-            z: startZ + (targetZ - startZ) * ease,
-            attr: baku.attr,
-            spin: t * 14
-          };
-          if (t < 1) {
-            requestAnimationFrame(step);
-          } else {
-            flyingSphere = null;
-            const fighter = { ...baku, currentG: baku.baseG, z: targetZ, spirit: false };
-            if (owner === 'player') card.player = fighter;
-            else card.enemy = fighter;
-            card.last = owner;
-            resolve();
+      const GATE_CARD_POOL = [
+        {
+          title: 'Пылающий вулкан', desc: 'Бакуган стихии Пайрус получает +150G', accent: '#ff3b1f',
+          apply: (p, e) => { if (p.attr === 'Pyrus') p.currentG += 150; if (e.attr === 'Pyrus') e.currentG += 150; }
+        },
+        {
+          title: 'Бездна Даркуса', desc: 'Бакуган стихии Даркус получает +150G', accent: '#a855f7',
+          apply: (p, e) => { if (p.attr === 'Darkus') p.currentG += 150; if (e.attr === 'Darkus') e.currentG += 150; }
+        },
+        {
+          title: 'Штормовой вихрь', desc: 'Бакуганы Вентуса и Аквоса +140G', accent: '#10b981',
+          apply: (p, e) => {
+            if (p.attr === 'Ventus' || p.attr === 'Aquos') p.currentG += 140;
+            if (e.attr === 'Ventus' || e.attr === 'Aquos') e.currentG += 140;
+          }
+        },
+        {
+          title: 'Сияние Хаоса', desc: 'Бакуганы Хаоса и Сабтерры +140G', accent: '#facc15',
+          apply: (p, e) => {
+            if (p.attr === 'Haos' || p.attr === 'Subterra') p.currentG += 140;
+            if (e.attr === 'Haos' || e.attr === 'Subterra') e.currentG += 140;
+          }
+        },
+        {
+          title: 'Обмен силой', desc: 'Бойцы меняются уровнем G', accent: '#38bdf8',
+          apply: (p, e) => { const t = p.currentG; p.currentG = e.currentG; e.currentG = t; }
+        },
+        {
+          title: 'Поле инверсии', desc: 'Побеждает бакуган с МЕНЬШИМ G!', accent: '#f43f5e',
+          invertWinner: true, apply: () => {}
+        },
+        {
+          title: 'Поглотитель энергии', desc: 'Забирает 100G у пришедшего последним', accent: '#f59e0b',
+          apply: (p, e, last) => {
+            if (last === 'enemy') { const d = Math.min(100, e.currentG); e.currentG -= d; p.currentG += d; }
+            else { const d = Math.min(100, p.currentG); p.currentG -= d; e.currentG += d; }
           }
         }
-        requestAnimationFrame(step);
-      });
-    }
+      ];
 
-    function flipCard(card) {
-      return new Promise(resolve => {
-        const t0 = performance.now();
-        function step(now) {
-          const t = Math.min(1, (now - t0) / 500);
-          card.flipProgress = t;
-          if (t < 1) requestAnimationFrame(step);
-          else resolve();
-        }
-        requestAnimationFrame(step);
-      });
-    }
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x070913, 0.015);
 
-    async function startBattle(card) {
-      const p = card.player, e = card.enemy;
-      setStatus('Столкновение! Карта ворот открывается...');
-      await flipCard(card);
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.set(0, 17, 21);
 
-      // При появлении духов модельки бакуганов пропадают
-      p.spirit = true;
-      e.spirit = true;
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      container.appendChild(renderer.domElement);
 
-      const banner = document.getElementById('gate-banner');
-      document.getElementById('gate-title').textContent = card.data.title;
-      document.getElementById('gate-desc').textContent = card.data.desc;
-      banner.classList.add('active');
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2.15;
+      controls.minDistance = 10;
+      controls.maxDistance = 36;
 
-      const overlay = document.getElementById('battle-overlay');
-      document.getElementById('p-b-name').textContent = p.name;
-      document.getElementById('p-b-attr').textContent = ATTRS[p.attr].name;
-      document.getElementById('p-b-attr').style.color = ATTRS[p.attr].glow;
-      document.getElementById('p-b-g').textContent = p.currentG + 'G';
+      scene.add(new THREE.AmbientLight(0x94a3b8, 0.95));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+      dirLight.position.set(10, 22, 12);
+      dirLight.castShadow = true;
+      scene.add(dirLight);
 
-      document.getElementById('e-b-name').textContent = e.name;
-      document.getElementById('e-b-attr').textContent = ATTRS[e.attr].name;
-      document.getElementById('e-b-attr').style.color = ATTRS[e.attr].glow;
-      document.getElementById('e-b-g').textContent = e.currentG + 'G';
-      overlay.classList.add('active');
+      const floorMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(16, 16.5, 0.8, 64),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.25 })
+      );
+      floorMesh.position.y = -0.4;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
 
-      await wait(1100);
-      card.data.apply(p, e, card.last);
-      document.getElementById('p-b-g').textContent = p.currentG + 'G';
-      document.getElementById('e-b-g').textContent = e.currentG + 'G';
-      await wait(1600);
-
-      let win = p.currentG >= e.currentG;
-      if (card.data.invert) win = p.currentG <= e.currentG;
-
-      if (win) {
-        playerScore++;
-        document.getElementById('player-score').textContent = playerScore;
-        setStatus(`Победа! ${p.name} (${p.currentG}G) победил!`);
-      } else {
-        enemyScore++;
-        document.getElementById('enemy-score').textContent = enemyScore;
-        setStatus(`Поражение! ${e.name} (${e.currentG}G) оказался сильнее!`);
+      const ringMesh = new THREE.Mesh(
+        new THREE.RingGeometry(15.2, 15.7, 64),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+      );
+      ringMesh.rotation.x = -Math.PI / 2;
+      ringMesh.position.y = 0.02;
+      scene.add(ringMesh);
+      function createCardBackTexture() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 720;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 512, 720);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 18; ctx.strokeRect(20, 20, 472, 680);
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 6; ctx.strokeRect(42, 42, 428, 636);
+        ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('GATE CARD', 256, 350);
+        ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 28px sans-serif';
+        ctx.fillText('BAKUGAN ARENA', 256, 395);
+        return new THREE.CanvasTexture(c);
       }
 
-      await wait(1400);
-      banner.classList.remove('active');
-      overlay.classList.remove('active');
-
-      // Карта ворот исчезает с поля после боя
-      card.visible = false;
-      await wait(400);
-
-      if (playerScore >= 3 || enemyScore >= 3) {
-        document.getElementById('end-title').textContent = playerScore >= 3 ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ';
-        document.getElementById('end-desc').textContent = `Счёт: ${playerScore} : ${enemyScore}`;
-        document.getElementById('modal-end').classList.add('active');
-        return;
-      }
-      resetCard(card);
-    }
-
-    async function enemyMove() {
-      setStatus('Ход соперника...');
-      await wait(650);
-      const free = ENEMY_DECK.filter(b => !gateCards.some(c => c.visible && c.enemy && c.enemy.id === b.id));
-      const baku = free[Math.floor(Math.random() * free.length)];
-      const valid = gateCards.filter(c => c.visible && !c.enemy);
-      const target = valid.find(c => c.player) || valid[Math.floor(Math.random() * valid.length)];
-      await throwBakugan(baku, 'enemy', target);
-      if (target.player && target.enemy) await startBattle(target);
-    }
-
-    function pointInPoly(px, py, poly) {
-      if (!poly) return false;
-      let inside = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const xi = poly[i].x, yi = poly[i].y;
-        const xj = poly[j].x, yj = poly[j].y;
-        const intersect = ((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi);
-        if (intersect) inside = !inside;
-      }
-      return inside;
-    }
-
-    let dragging = false, downPos = { x: 0, y: 0 }, lastMouse = { x: 0, y: 0 };
-    canvas.addEventListener('pointerdown', e => {
-      dragging = true;
-      downPos = lastMouse = { x: e.clientX, y: e.clientY };
-    });
-    window.addEventListener('pointermove', e => {
-      gateCards.forEach(c => { c.hover = c.visible && pointInPoly(e.clientX, e.clientY, c.screenPoly); });
-      if (!dragging) return;
-      cam.yaw -= (e.clientX - lastMouse.x) * 0.007;
-      cam.pitch = Math.max(0.28, Math.min(1.35, cam.pitch + (e.clientY - lastMouse.y) * 0.006));
-      lastMouse = { x: e.clientX, y: e.clientY };
-    });
-    window.addEventListener('pointerup', async e => {
-      dragging = false;
-      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6 || isBusy) return;
-      const clicked = gateCards.find(c => c.visible && pointInPoly(e.clientX, e.clientY, c.screenPoly));
-      if (!clicked) return;
-      if (clicked.player) { setStatus('На этой карте уже стоит ваш бакуган!'); return; }
-
-      const baku = PLAYER_DECK[selectedIdx];
-      if (gateCards.some(c => c.visible && c.player && c.player.id === baku.id)) {
-        setStatus('Этот бакуган уже на поле!');
-        return;
+      function createCardFrontTexture(card) {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 720;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, 512, 720);
+        ctx.strokeStyle = card.accent; ctx.lineWidth = 22; ctx.strokeRect(18, 18, 476, 684);
+        ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('GATE CARD OPEN', 256, 110);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 38px sans-serif';
+        ctx.fillText(card.title.toUpperCase(), 256, 220);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 28px sans-serif';
+        const words = card.desc.split(' ');
+        let line = '', y = 340;
+        words.forEach((w, i) => {
+          const test = line + w + ' ';
+          if (ctx.measureText(test).width > 390 && i > 0) { ctx.fillText(line, 256, y); line = w + ' '; y += 42; }
+          else line = test;
+        });
+        ctx.fillText(line, 256, y);
+        return new THREE.CanvasTexture(c);
       }
 
-      isBusy = true;
+      const cardBackTex = createCardBackTexture();
+
+      function createSphereMesh(attrKey) {
+        const cfg = ATTRS_3D(attrKey);
+        const g = new THREE.Group();
+        const core = new THREE.Mesh(
+          new THREE.SphereGeometry(0.68, 32, 32),
+          new THREE.MeshStandardMaterial({ color: cfg.color, metalness: 0.5, roughness: 0.25 })
+        );
+        g.add(core);
+        const bMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85 });
+        const b1 = new THREE.Mesh(new THREE.TorusGeometry(0.69, 0.04, 16, 48), bMat);
+        const b2 = new THREE.Mesh(new THREE.TorusGeometry(0.69, 0.04, 16, 48), bMat);
+        b2.rotation.y = Math.PI / 2;
+        g.add(b1, b2);
+        return g;
+      }
+
+      function ATTRS_3D(k) { return ATTRIBUTES[k]; }
+
+      function createOpenedBakuganMesh(attrKey) {
+        const cfg = ATTRIBUTES[attrKey];
+        const g = new THREE.Group();
+        const bMat = new THREE.MeshStandardMaterial({ color: cfg.color, metalness: 0.55 });
+        const tMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.8 });
+        const base = new THREE.Mesh(
+          new THREE.SphereGeometry(0.75, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), bMat
+        );
+        base.position.y = 0.75; g.add(base);
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.85, 0.65), bMat);
+        torso.position.y = 1.05; g.add(torso);
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.65, 6), tMat);
+        head.rotation.x = Math.PI / 2.4; head.position.set(0, 1.55, 0.25); g.add(head);
+        const wGeo = new THREE.BoxGeometry(1.1, 0.14, 0.55);
+        const lW = new THREE.Mesh(wGeo, bMat); lW.position.set(-0.85, 1.25, -0.05); lW.rotation.z = 0.45;
+        const rW = new THREE.Mesh(wGeo, bMat); rW.position.set(0.85, 1.25, -0.05); rW.rotation.z = -0.45;
+        g.add(lW, rW);
+        return g;
+      }
+
+      function createSpiritMesh(bakuData) {
+        const cfg = ATTRIBUTES[bakuData.attr];
+        const g = new THREE.Group();
+        const sMat = new THREE.MeshPhysicalMaterial({
+          color: cfg.color, emissive: cfg.color, emissiveIntensity: 0.45,
+          roughness: 0.15, transparent: true, opacity: 0.92
+        });
+        const eMat = new THREE.MeshBasicMaterial({ color: cfg.glow, transparent: true, opacity: 0.85 });
+        const aura = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.08, 24, 64), eMat);
+        aura.rotation.x = Math.PI / 2; aura.position.y = 0.12; g.add(aura);
+
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.8, 32), sMat);
+        torso.position.y = 2.1; g.add(torso);
+
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 3), eMat);
+        core.position.set(0, 2.35, 0.52); g.add(core);
+
+        const offsets = bakuData.shape === 'hydra' ? [-0.65, 0, 0.65] : new Array(0);
+        offsets.forEach((ox, idx) => {
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(ox * 0.4, 2.8, 0),
+            new THREE.Vector3(ox * 1.1, 3.6 + (idx === 1 ? 0.35 : 0), 0.35),
+            new THREE.Vector3(ox * 1.2, 4.1 + (idx === 1 ? 0.4 : 0), 0.95)
+          ]);
+          g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.22, 20), sMat));
+          const head = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 24), eMat);
+          head.rotation.x = Math.PI / 2.2;
+          head.position.set(ox * 1.2, 4.1 + (idx === 1 ? 0.4 : 0), 1.15);
+          g.add(head);
+        });
+
+        [-1, 1].forEach(side => {
+          const wCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(side * 0.4, 2.6, -0.2),
+            new THREE.Vector3(side * 1.8, 3.7, -0.5),
+            new THREE.Vector3(side * 3.1, 3.1, -0.2),
+            new THREE.Vector3(side * 2.4, 1.6, 0.1)
+          ]);
+          const wTube = new THREE.Mesh(new THREE.TubeGeometry(wCurve, 40, 0.2, 20), sMat);
+          const wMem = new THREE.Mesh(new THREE.SphereGeometry(1.35, 32, 24), eMat);
+          wMem.scale.set(1.2, 0.85, 0.08);
+          wMem.position.set(side * 1.85, 2.75, -0.35);
+          wMem.rotation.y = side * -0.25;
+          g.add(wTube, wMem);
+        });
+        return g;
+      }
+      let playerScore = 0, enemyScore = 0, selectedBakuIndex = 0, isBusy = false;
+      const gateCards = [];
+      const CARD_POSITIONS = [new THREE.Vector3(-4.6, 0.06, 0), new THREE.Vector3(4.6, 0.06, 0)];
+
+      function spawnGateCard(slotIndex) {
+        const template = GATE_CARD_POOL[Math.floor(Math.random() * GATE_CARD_POOL.length)];
+        const frontTex = createCardFrontTexture(template);
+        const geo = new THREE.BoxGeometry(5.6, 0.08, 7.8);
+        const sMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8 });
+        const mats = [
+          sMat, sMat,
+          new THREE.MeshStandardMaterial({ map: cardBackTex }),
+          new THREE.MeshStandardMaterial({ map: frontTex }),
+          sMat, sMat
+        ];
+        const mesh = new THREE.Mesh(geo, mats);
+        mesh.position.copy(CARD_POSITIONS[slotIndex]);
+        scene.add(mesh);
+        gateCards[slotIndex] = { slotIndex, data: template, mesh, playerFighter: null, enemyFighter: null, lastOwner: null };
+      }
+
+      spawnGateCard(0);
+      spawnGateCard(1);
+
+      const deckBar = document.getElementById('deck-bar');
+      function renderDeck() {
+        deckBar.innerHTML = '';
+        PLAYER_DECK.forEach((baku, idx) => {
+          const attr = ATTRIBUTES[baku.attr];
+          const onField = gateCards.some(c => c && c.playerFighter && c.playerFighter.data.id === baku.id);
+          const div = document.createElement('div');
+          div.className = 'baku-slot' + (selectedBakuIndex === idx ? ' selected' : '') + (onField || isBusy ? ' disabled' : '');
+          div.innerHTML = `<div class="slot-top"><span style="color:${attr.hex}">${attr.name}</span><span>${onField ? 'НА ПОЛЕ' : 'ГОТОВ'}</span></div>
+            <div class="slot-name">${baku.name}</div><div class="slot-g">${baku.baseG}G</div>`;
+          div.onclick = () => { if (!onField && !isBusy) { selectedBakuIndex = idx; renderDeck(); } };
+          deckBar.appendChild(div);
+        });
+      }
       renderDeck();
-      await throwBakugan(baku, 'player', clicked);
-      if (clicked.player && clicked.enemy) await startBattle(clicked);
-      else await enemyMove();
 
-      const next = PLAYER_DECK.findIndex(b => !gateCards.some(c => c.visible && c.player && c.player.id === b.id));
-      if (next !== -1) selectedIdx = next;
-      isBusy = false;
-      renderDeck();
-      setStatus('Ваш ход: выберите бакугана и карту ворот');
-    });
-    canvas.addEventListener('wheel', e => {
-      cam.dist = Math.max(420, Math.min(1050, cam.dist + e.deltaY * 0.4));
-    });
+      const setStatus = t => { document.getElementById('status-text').textContent = t; };
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      setStatus('Ваш ход: выберите бакугана и кликните на карту ворот');
 
-    function loop(now) {
-      if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+      function throwBakuganToCard(bakuData, owner, cardObj) {
+        return new Promise(resolve => {
+          const sphere = createSphereMesh(bakuData.attr);
+          const startPos = owner === 'player' ? new THREE.Vector3(0, 1.2, 13.5) : new THREE.Vector3(0, 1.2, -13.5);
+          const offsetZ = owner === 'player' ? 1.85 : -1.85;
+          const targetPos = new THREE.Vector3(cardObj.mesh.position.x, 0.7, cardObj.mesh.position.z + offsetZ);
+          sphere.position.copy(startPos);
+          scene.add(sphere);
+
+          const startTime = performance.now();
+          function step(now) {
+            const t = Math.min(1, (now - startTime) / 650);
+            const ease = 1 - Math.pow(1 - t, 3);
+            sphere.position.lerpVectors(startPos, targetPos, ease);
+            sphere.position.y += Math.sin(t * Math.PI) * 2.6;
+            sphere.rotation.x += 0.25;
+            if (t < 1) requestAnimationFrame(step);
+            else {
+              scene.remove(sphere);
+              const openedMesh = createOpenedBakuganMesh(bakuData.attr);
+              openedMesh.position.set(targetPos.x, 0.08, targetPos.z);
+              openedMesh.rotation.y = owner === 'player' ? Math.PI : 0;
+              scene.add(openedMesh);
+              const fighter = { data: bakuData, attr: bakuData.attr, currentG: bakuData.baseG, openedMesh, spiritMesh: null };
+              if (owner === 'player') cardObj.playerFighter = fighter; else cardObj.enemyFighter = fighter;
+              cardObj.lastOwner = owner;
+              resolve();
+            }
+          }
+          requestAnimationFrame(step);
+        });
       }
-      drawArena();
-      gateCards.forEach(c => {
-        if (!c.visible) return;
-        drawGateCard3D(c);
-        if (c.player) {
-          if (c.player.spirit) drawSpirit3D(c.x, c.player.z, c.player, -1, now);
-          else drawOpenedBakugan3D(c.x, c.player.z, c.player.attr, -1);
+
+      function flipGateCard(cardObj) {
+        return new Promise(resolve => {
+          const startTime = performance.now();
+          function step(now) {
+            const t = Math.min(1, (now - startTime) / 500);
+            cardObj.mesh.rotation.z = t * Math.PI;
+            cardObj.mesh.position.y = 0.06 + Math.sin(t * Math.PI) * 1.4;
+            if (t < 1) requestAnimationFrame(step); else resolve();
+          }
+          requestAnimationFrame(step);
+        });
+      }
+
+      async function resolveBattle(cardObj) {
+        const p = cardObj.playerFighter, e = cardObj.enemyFighter;
+        setStatus('Столкновение! Открытие карты ворот...');
+        await flipGateCard(cardObj);
+
+        scene.remove(p.openedMesh);
+        scene.remove(e.openedMesh);
+
+        p.spiritMesh = createSpiritMesh(p.data);
+        p.spiritMesh.position.set(cardObj.mesh.position.x, 0.1, cardObj.mesh.position.z + 2.1);
+        p.spiritMesh.rotation.y = Math.PI;
+        scene.add(p.spiritMesh);
+
+        e.spiritMesh = createSpiritMesh(e.data);
+        e.spiritMesh.position.set(cardObj.mesh.position.x, 0.1, cardObj.mesh.position.z - 2.1);
+        scene.add(e.spiritMesh);
+
+        const banner = document.getElementById('gate-banner');
+        document.getElementById('gate-title').textContent = cardObj.data.title;
+        document.getElementById('gate-desc').textContent = cardObj.data.desc;
+        banner.classList.add('active');
+
+        const overlay = document.getElementById('battle-overlay');
+        document.getElementById('p-b-name').textContent = p.data.name;
+        document.getElementById('p-b-attr').textContent = ATTRIBUTES[p.data.attr].name;
+        document.getElementById('p-b-attr').style.color = ATTRIBUTES[p.data.attr].hex;
+        document.getElementById('p-b-g').textContent = p.currentG + 'G';
+
+        document.getElementById('e-b-name').textContent = e.data.name;
+        document.getElementById('e-b-attr').textContent = ATTRIBUTES[e.data.attr].name;
+        document.getElementById('e-b-attr').style.color = ATTRIBUTES[e.data.attr].hex;
+        document.getElementById('e-b-g').textContent = e.currentG + 'G';
+        overlay.classList.add('active');
+
+        await wait(1100);
+        cardObj.data.apply(p, e, cardObj.lastOwner);
+        document.getElementById('p-b-g').textContent = p.currentG + 'G';
+        document.getElementById('e-b-g').textContent = e.currentG + 'G';
+        await wait(1600);
+
+        let playerWins = cardObj.data.invertWinner ? (p.currentG <= e.currentG) : (p.currentG >= e.currentG);
+        if (playerWins) {
+          playerScore++; document.getElementById('player-score').textContent = playerScore;
+          setStatus(`Победа! ${p.data.name} (${p.currentG}G) победил!`);
+        } else {
+          enemyScore++; document.getElementById('enemy-score').textContent = enemyScore;
+          setStatus(`Поражение! ${e.data.name} (${e.currentG}G) оказался сильнее!`);
         }
-        if (c.enemy) {
-          if (c.enemy.spirit) drawSpirit3D(c.x, c.enemy.z, c.enemy, 1, now);
-          else drawOpenedBakugan3D(c.x, c.enemy.z, c.enemy.attr, 1);
+
+        await wait(1400);
+        banner.classList.remove('active');
+        overlay.classList.remove('active');
+        scene.remove(p.spiritMesh);
+        scene.remove(e.spiritMesh);
+        scene.remove(cardObj.mesh);
+
+        if (playerScore >= 3 || enemyScore >= 3) {
+          document.getElementById('end-title').textContent = playerScore >= 3 ? 'ПОБЕДА В МАТЧЕ!' : 'ПОРАЖЕНИЕ';
+          document.getElementById('end-desc').textContent = `Счёт: ${playerScore} : ${enemyScore}`;
+          document.getElementById('modal-end').classList.add('active');
+          return;
         }
+        spawnGateCard(cardObj.slotIndex);
+      }
+
+      async function enemyTurn() {
+        setStatus('Ход соперника...');
+        await wait(700);
+        const avail = ENEMY_DECK.filter(b => !gateCards.some(c => c && c.enemyFighter && c.enemyFighter.data.id === b.id));
+        const chosen = avail[Math.floor(Math.random() * avail.length)];
+        const valid = gateCards.filter(c => !c.enemyFighter);
+        const target = valid.find(c => c.playerFighter) || valid[Math.floor(Math.random() * valid.length)];
+        await throwBakuganToCard(chosen, 'enemy', target);
+        if (target.playerFighter && target.enemyFighter) await resolveBattle(target);
+      }
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downPos = { x: 0, y: 0 };
+
+      renderer.domElement.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
+      renderer.domElement.addEventListener('pointerup', async e => {
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6 || isBusy) return;
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const hits = raycaster.intersectObjects(gateCards.map(c => c.mesh));
+        if (hits.length === 0) return;
+        const hitCard = gateCards.find(c => c.mesh === hits.at(0).object);
+        if (!hitCard || hitCard.playerFighter) { setStatus('На этой карте уже ваш бакуган!'); return; }
+
+        const chosen = PLAYER_DECK[selectedBakuIndex];
+        if (gateCards.some(c => c.playerFighter && c.playerFighter.data.id === chosen.id)) {
+          setStatus('Этот бакуган уже на арене!'); return;
+        }
+
+        isBusy = true;
+        renderDeck();
+        await throwBakuganToCard(chosen, 'player', hitCard);
+        if (hitCard.playerFighter && hitCard.enemyFighter) await resolveBattle(hitCard);
+        else await enemyTurn();
+
+        const nextFree = PLAYER_DECK.findIndex(b => !gateCards.some(c => c.playerFighter && c.playerFighter.data.id === b.id));
+        if (nextFree !== -1) selectedBakuIndex = nextFree;
+        isBusy = false;
+        renderDeck();
+        setStatus('Ваш ход: выберите бакугана и кликните на карту ворот');
       });
-      if (flyingSphere) {
-        drawSphere3D(flyingSphere.x, flyingSphere.y, flyingSphere.z, flyingSphere.attr, flyingSphere.spin);
-      }
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
-  </script>
-</body>
-</html>
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        const t = performance.now() * 0.003;
+        gateCards.forEach(c => {
+        if (c && c.playerFighter && c.playerFighter.spiritMesh) c.playerFighter.spiritMesh.position.y = 0.1 + Math.sin(t) * 0.12;
+if (c && c.enemyFighter && c.enemyFighter.spiritMesh) c.enemyFighter.spiritMesh.position.y = 0.1 + Math.cos(t) * 0.12;
+});
+renderer.render(scene, camera);
+}
+animate();
+window.addEventListener('resize', () => {
+camera.aspect = window.innerWidth / window.innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(window.innerWidth, window.innerHeight);
+});
+}
