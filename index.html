@@ -531,7 +531,11 @@
       drawPoly3D(torsoPts, cfg.main + 'dd', cfg.glow, 2.5);
 
       // Голова / три головы у Гидраноида
-      const heads = baku.shape === 'hydra' ? [-18, 0, 18] :;
+            let heads = new Array(1);
+      heads[0] = 0;
+      if (baku.shape === 'hydra') {
+        heads = new Array(-18, 0, 18);
+      }
       heads.forEach((hx, idx) => {
         const hy = hoverY + 86 + (idx === 1 ? 8 : 0);
         const hz = z + facingDir * 16;
