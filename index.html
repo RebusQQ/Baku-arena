@@ -128,7 +128,7 @@
     }
 
     (async function boot() {
-      const cdn = 'https://jsdelivr.net' + '/npm/three@0.128.0';
+      const cdn = 'https://cdn.' + 'jsdelivr.net/npm/three@0.128.0';
       await loadScript(cdn + '/build/three.min.js');
       await loadScript(cdn + '/examples/js/controls/OrbitControls.js');
       initGame();
@@ -575,3 +575,7 @@ camera.updateProjectionMatrix();
 renderer.setSize(window.innerWidth, window.innerHeight);
 });
 }
+</script>
+</body>
+</html>
+
