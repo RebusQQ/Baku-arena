@@ -155,7 +155,7 @@ function initGame() {
     },
     {
       id: 'quake', title: 'Землетрясение',
-      desc: 'Убирает др. карты ворот и даёт +50G Сабтерре',
+      desc: 'Возвращает др. карты ворот и даёт +50G Сабтерре',
       accent: '#d97706',
       special: 'quake',
       apply: (pList, eList) => {
@@ -172,6 +172,12 @@ function initGame() {
       apply: () => {}
     }
   ];
+
+  // Всплывающая подсказка при наведении на вашу карту ворот
+  const hoverTip = document.createElement('div');
+  hoverTip.style.cssText = 'position:fixed;z-index:25;pointer-events:none;display:none;background:rgba(10,15,28,0.95);border:2px solid #38bdf8;border-radius:12px;padding:10px 14px;max-width:240px;box-shadow:0 8px 24px rgba(0,0,0,0.7);';
+  document.body.appendChild(hoverTip);
+
   const container = document.getElementById('canvas-container');
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x070913, 0.015);
@@ -184,7 +190,7 @@ function initGame() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   container.appendChild(renderer.domElement);
 
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.maxPolarAngle = Math.PI / 2.15;
@@ -210,17 +216,18 @@ function initGame() {
   ringMesh.rotation.x = -Math.PI / 2;
   ringMesh.position.y = 0.02;
   scene.add(ringMesh);
-
-  function createCardBackTexture() {
+  function createCardBackTexture(owner) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 720;
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 512, 720);
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 18; ctx.strokeRect(20, 20, 472, 680);
+    ctx.strokeStyle = owner === 'player' ? '#38bdf8' : '#f43f5e';
+    ctx.lineWidth = 20; ctx.strokeRect(20, 20, 472, 680);
     ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 6; ctx.strokeRect(42, 42, 428, 636);
-    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('GATE CARD', 256, 350);
-    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 28px sans-serif';
-    ctx.fillText('BAKUGAN ARENA', 256, 395);
+    ctx.fillStyle = owner === 'player' ? '#38bdf8' : '#fb7185';
+    ctx.font = 'bold 42px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('GATE CARD', 256, 335);
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 26px sans-serif';
+    ctx.fillText(owner === 'player' ? 'ВАША КАРТА' : 'КАРТА СОПЕРНИКА', 256, 390);
     return new THREE.CanvasTexture(c);
   }
 
@@ -246,7 +253,8 @@ function initGame() {
     return new THREE.CanvasTexture(c);
   }
 
-  const cardBackTex = createCardBackTexture();
+  const playerBackTex = createCardBackTexture('player');
+  const enemyBackTex = createCardBackTexture('enemy');
 
   function createSphereMesh(attrKey) {
     const cfg = ATTRIBUTES[attrKey];
@@ -328,26 +336,43 @@ function initGame() {
     });
     return g;
   }
+  // Каждый игрок в начале игры берёт по 4 карты ворот
+  function drawGateDeck() {
+    const shuffled = [...GATE_CARD_POOL].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, 4);
+  }
+  const playerGateHand = drawGateDeck();
+  const enemyGateHand = drawGateDeck();
+
   let playerScore = 0, enemyScore = 0, selectedBakuIndex = 0, isBusy = false;
   const gateCards = [null, null];
   const CARD_POSITIONS = [new THREE.Vector3(-4.6, 0.06, 0), new THREE.Vector3(4.6, 0.06, 0)];
 
   function spawnGateCard(slotIndex) {
     if (gateCards.at(slotIndex)) scene.remove(gateCards.at(slotIndex).mesh);
-    const template = GATE_CARD_POOL[Math.floor(Math.random() * GATE_CARD_POOL.length)];
+    const owner = slotIndex === 0 ? 'player' : 'enemy';
+    const hand = owner === 'player' ? playerGateHand : enemyGateHand;
+    const template = hand.length
+      ? hand.shift()
+      : GATE_CARD_POOL[Math.floor(Math.random() * GATE_CARD_POOL.length)];
+
     const frontTex = createCardFrontTexture(template);
+    const backTex = owner === 'player' ? playerBackTex : enemyBackTex;
     const geo = new THREE.BoxGeometry(5.6, 0.08, 7.8);
-    const sMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8 });
+    const sMat = new THREE.MeshStandardMaterial({ color: owner === 'player' ? 0x38bdf8 : 0xf43f5e });
     const mats = [
       sMat, sMat,
-      new THREE.MeshStandardMaterial({ map: cardBackTex }),
+      new THREE.MeshStandardMaterial({ map: backTex }),
       new THREE.MeshStandardMaterial({ map: frontTex }),
       sMat, sMat
     ];
     const mesh = new THREE.Mesh(geo, mats);
     mesh.position.copy(CARD_POSITIONS.at(slotIndex));
     scene.add(mesh);
-    gateCards[slotIndex] = { slotIndex, data: template, mesh, playerFighters: [], enemyFighters: [] };
+    gateCards[slotIndex] = {
+      slotIndex, owner, data: template, mesh,
+      playerFighters: [], enemyFighters: []
+    };
   }
 
   spawnGateCard(0);
@@ -447,7 +472,6 @@ function initGame() {
       requestAnimationFrame(step);
     });
   }
-
   function applyBakuganTraits(pList, eList) {
     pList.forEach(p => {
       const eAttrs = eList.map(e => e.data.attr);
@@ -472,7 +496,9 @@ function initGame() {
       }
     });
   }
+
   async function resolveBattle(cardObj) {
+    hoverTip.style.display = 'none';
     setStatus('Столкновение! Открытие карты ворот...');
     await flipGateCard(cardObj);
 
@@ -493,6 +519,9 @@ function initGame() {
       if (other) {
         other.playerFighters.forEach(f => scene.remove(f.openedMesh));
         other.enemyFighters.forEach(f => scene.remove(f.openedMesh));
+        // Возвращаем карту ворот обратно в руку её владельца
+        if (other.owner === 'player') playerGateHand.push(other.data);
+        else enemyGateHand.push(other.data);
         spawnGateCard(otherIdx);
       }
     } else if (cardObj.data.special === 'quad') {
@@ -556,8 +585,9 @@ function initGame() {
     eList.forEach(e => scene.remove(e.spiritMesh));
     scene.remove(cardObj.mesh);
 
-    if (playerScore >= 3 || enemyScore >= 3) {
-      document.getElementById('end-title').textContent = playerScore >= 3 ? 'ПОБЕДА В МАТЧЕ!' : 'ПОРАЖЕНИЕ';
+    // Для победы нужно выиграть 4 карты ворот
+    if (playerScore >= 4 || enemyScore >= 4) {
+      document.getElementById('end-title').textContent = playerScore >= 4 ? 'ПОБЕДА В МАТЧЕ!' : 'ПОРАЖЕНИЕ';
       document.getElementById('end-desc').textContent = `Счёт: ${playerScore} : ${enemyScore}`;
       document.getElementById('modal-end').classList.add('active');
       return;
@@ -582,6 +612,29 @@ function initGame() {
   const pointer = new THREE.Vector2();
   let downPos = { x: 0, y: 0 };
 
+  // Просмотр названия и эффекта своей карты ворот при наведении мыши
+  renderer.domElement.addEventListener('pointermove', e => {
+    if (isBusy) { hoverTip.style.display = 'none'; return; }
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+
+    const hits = raycaster.intersectObjects(gateCards.filter(Boolean).map(c => c.mesh));
+    if (hits.length > 0) {
+      const hovered = gateCards.find(c => c && c.mesh === hits.at(0).object);
+      if (hovered && hovered.owner === 'player') {
+        hoverTip.innerHTML = `<div style="font-size:11px;color:#38bdf8;font-weight:700;">ВАША КАРТА ВОРОТ</div>
+          <div style="font-size:15px;font-weight:800;color:#fff;margin:2px 0;">${hovered.data.title}</div>
+          <div style="font-size:12px;color:#cbd5e1;">${hovered.data.desc}</div>`;
+        hoverTip.style.left = (e.clientX + 14) + 'px';
+        hoverTip.style.top = (e.clientY + 14) + 'px';
+        hoverTip.style.display = 'block';
+        return;
+      }
+    }
+    hoverTip.style.display = 'none';
+  });
+
   renderer.domElement.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
   renderer.domElement.addEventListener('pointerup', async e => {
     if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6 || isBusy) return;
@@ -600,6 +653,7 @@ function initGame() {
     }
 
     isBusy = true;
+    hoverTip.style.display = 'none';
     renderDeck();
     await throwBakuganToCard(chosen, 'player', hitCard);
     if (hitCard.playerFighters.length && hitCard.enemyFighters.length) await resolveBattle(hitCard);
@@ -628,6 +682,6 @@ function initGame() {
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+renderer.setSize(window.innerWidth, window.innerHeight);
+});
 }
