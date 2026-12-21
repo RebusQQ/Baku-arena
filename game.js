@@ -1,3 +1,17 @@
+document.getElementById('btn-menu-play').onclick = () => {
+  document.getElementById('main-menu').classList.remove('active');
+  document.getElementById('setup-screen').classList.add('active');
+  document.getElementById('btn-to-menu').style.display = 'block';
+};
+
+document.getElementById('btn-menu-exit').onclick = () => {
+  window.close();
+  document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;color:#94a3b8;font-size:20px;">Игра закрыта. Можете закрыть эту вкладку браузера.</div>';
+};
+
+document.getElementById('btn-to-menu').onclick = () => {
+  location.reload();
+};
 function loadScript(src) {
   return new Promise((res, rej) => {
     const s = document.createElement('script');
