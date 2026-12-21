@@ -10,14 +10,28 @@
 <body>
   <div id="canvas-container"></div>
 
-  <div class="setup-screen active" id="setup-screen">
+  <div class="main-menu active" id="main-menu">
+    <div class="menu-card">
+      <div class="menu-badge">BAKUGAN 3D ARENA</div>
+      <h1>BAKUARENA</h1>
+      <p class="menu-desc">Тактические 3D-сражения на картах ворот</p>
+      <div class="menu-buttons">
+        <button class="btn-play" id="btn-menu-play">ИГРАТЬ</button>
+        <button class="btn-exit" id="btn-menu-exit">ВЫХОД</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="setup-screen" id="setup-screen">
     <div class="setup-card">
       <h1>СОБЕРИТЕ КОМАНДУ БАКУГАНОВ</h1>
-      <p class="setup-sub">Выберите 3 бойцов перед боем (<span id="pick-count">3</span>/3)</p>
+      <p class="setup-sub">Выберите 4 бойцов в команду (<span id="pick-count">4</span>/4)</p>
       <div class="setup-grid" id="setup-grid"></div>
       <button class="btn-start" id="btn-start">В БОЙ!</button>
     </div>
   </div>
+
+  <button class="btn-to-menu" id="btn-to-menu" style="display:none;">Выйти в меню</button>
 
   <div class="hud-top">
     <div class="score-box"><span>ИГРОК</span><span class="score-val" id="player-score">0</span></div>
@@ -53,7 +67,7 @@
     <div class="modal-card">
       <h1 id="end-title">ПОБЕДА!</h1>
       <p id="end-desc"></p>
-      <button class="btn-restart" onclick="location.reload()">Новая игра</button>
+      <button class="btn-restart" onclick="location.reload()">В главное меню</button>
     </div>
   </div>
 
