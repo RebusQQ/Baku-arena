@@ -1,7 +1,9 @@
 function loadScript(src) {
   return new Promise((res, rej) => {
     const s = document.createElement('script');
-    s.src = src; s.onload = res; s.onerror = rej;
+    s.src = src;
+    s.onload = res;
+    s.onerror = rej;
     document.head.appendChild(s);
   });
 }
@@ -12,27 +14,40 @@ const ATTRIBUTES = {
   Ventus:   { name: 'Вентус',   color: 0x10b981, hex: '#10b981', glow: 0x6ee7b7 },
   Haos:     { name: 'Хаос',     color: 0xfacc15, hex: '#facc15', glow: 0xfef08a },
   Aquos:    { name: 'Аквос',    color: 0x0ea5e9, hex: '#38bdf8', glow: 0x7dd3fc },
-  Subterra: { name: 'Сабтерра', color: 0xd97706, hex: '#f59e0b', glow: 0xfcd34d }
+  Subterra: { name: 'Сабтерра', color: 0xd97706, hex: '#f59e0b', glow: 0xfcd34d },
+  Ice:      { name: 'Лёд',      color: 0x67e8f9, hex: '#67e8f9', glow: 0xcffafe }
 };
 
 const ALL_BAKUGANS = [
-  { id: 'drago',     name: 'Драгоноид', attr: 'Pyrus',    baseG: 400, shape: 'dragon' },
-  { id: 'hydranoid', name: 'Гидраноид', attr: 'Darkus',   baseG: 410, shape: 'hydra' },
-  { id: 'skyress',   name: 'Скайресс',  attr: 'Ventus',   baseG: 380, shape: 'phoenix' },
-  { id: 'tigrerra',  name: 'Тигрерра',  attr: 'Haos',     baseG: 390, shape: 'tiger' },
-  { id: 'preyas',    name: 'Прейяс',    attr: 'Aquos',    baseG: 370, shape: 'warrior' },
-  { id: 'gorem',     name: 'Горем',     attr: 'Subterra', baseG: 400, shape: 'golem' }
+  { id: 'dark_golem',  name: 'Тёмный голем',   attr: 'Darkus',   baseG: 250, trait: '' },
+  { id: 'imp',         name: 'Чёрт',           attr: 'Pyrus',    baseG: 250, trait: '' },
+  { id: 'light_snake', name: 'Змея света',     attr: 'Haos',     baseG: 270, trait: '' },
+  { id: 'water_snake', name: 'Змея воды',      attr: 'Aquos',    baseG: 270, trait: '' },
+  { id: 'fire_mage',   name: 'Огненный маг',   attr: 'Pyrus',    baseG: 270, trait: '1-й бой: -100G врагу' },
+  { id: 'earth_worm',  name: 'Червь земли',    attr: 'Subterra', baseG: 300, trait: '' },
+  { id: 'dark_snake',  name: 'Змея тьмы',      attr: 'Darkus',   baseG: 270, trait: '' },
+  { id: 'butterfly',   name: 'Бабочка',        attr: 'Ventus',   baseG: 240, trait: '1 раз: перелёт' },
+  { id: 'medusa',      name: 'Медуза',         attr: 'Aquos',    baseG: 280, trait: '' },
+  { id: 'raven',       name: 'Ворон',          attr: 'Ventus',   baseG: 290, trait: '' },
+  { id: 'angel',       name: 'Ангел',          attr: 'Haos',     baseG: 280, trait: '' },
+  { id: 'earth_golem', name: 'Земляной голем', attr: 'Subterra', baseG: 250, trait: '+50G против Вентуса' },
+  { id: 'snowman',     name: 'Снеговик',       attr: 'Ice',      baseG: 270, trait: '+50G против Аквоса' },
+  { id: 'ice_golem',   name: 'Ледяной голем',  attr: 'Ice',      baseG: 260, trait: '-50G против Пайруса' }
 ];
-
 let PLAYER_DECK = [];
 let ENEMY_DECK = [];
-const pickedIds = new Set(['drago', 'skyress', 'tigrerra']);
+const pickedIds = new Set(['fire_mage', 'butterfly', 'snowman', 'angel']);
 
 function renderSetup() {
   const grid = document.getElementById('setup-grid');
   const btn = document.getElementById('btn-start');
-  document.getElementById('pick-count').textContent = pickedIds.size;
-  btn.disabled = pickedIds.size !== 3;
+  const sub = document.querySelector('.setup-sub');
+  if (sub) {
+    sub.innerHTML = 'Выберите 4 бойцов в команду (<span id="pick-count">' + pickedIds.size + '</span>/4)';
+  }
+  btn.disabled = pickedIds.size !== 4;
+  grid.style.maxHeight = '60vh';
+  grid.style.overflowY = 'auto';
   grid.innerHTML = '';
 
   ALL_BAKUGANS.forEach(b => {
@@ -41,16 +56,17 @@ function renderSetup() {
     const card = document.createElement('div');
     card.className = 'pick-card' + (isPicked ? ' picked' : '');
     card.innerHTML = `
-      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;">
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
         <span style="color:${attr.hex}">${attr.name}</span>
         <span style="color:#fbbf24">${isPicked ? 'ВЫБРАН' : ''}</span>
       </div>
-      <div style="font-size:18px;font-weight:800;margin:6px 0;">${b.name}</div>
-      <div style="font-size:15px;font-weight:700;color:#38bdf8;">Сила: ${b.baseG}G</div>
+      <div style="font-size:15px;font-weight:800;margin:4px 0;">${b.name}</div>
+      <div style="font-size:13px;font-weight:700;color:#38bdf8;">${b.baseG}G</div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${b.trait || 'Обычный боец'}</div>
     `;
     card.onclick = () => {
       if (pickedIds.has(b.id)) pickedIds.delete(b.id);
-      else if (pickedIds.size < 3) pickedIds.add(b.id);
+      else if (pickedIds.size < 4) pickedIds.add(b.id);
       renderSetup();
     };
     grid.appendChild(card);
@@ -59,8 +75,10 @@ function renderSetup() {
 renderSetup();
 
 document.getElementById('btn-start').onclick = async () => {
-  PLAYER_DECK = ALL_BAKUGANS.filter(b => pickedIds.has(b.id));
-  ENEMY_DECK = ALL_BAKUGANS.filter(b => !pickedIds.has(b.id));
+  PLAYER_DECK = ALL_BAKUGANS.filter(b => pickedIds.has(b.id)).map(b => ({ ...b, usedAbility: false }));
+  const pool = ALL_BAKUGANS.filter(b => !pickedIds.has(b.id)).sort(() => Math.random() - 0.5);
+  ENEMY_DECK = pool.slice(0, 4).map(b => ({ ...b, usedAbility: false }));
+
   document.getElementById('setup-screen').classList.remove('active');
   document.getElementById('status-text').textContent = 'Загрузка 3D-арены...';
 
@@ -72,44 +90,88 @@ document.getElementById('btn-start').onclick = async () => {
 function initGame() {
   const GATE_CARD_POOL = [
     {
-      title: 'Пылающий вулкан', desc: 'Бакуган стихии Пайрус получает +150G', accent: '#ff3b1f',
-      apply: (p, e) => { if (p.attr === 'Pyrus') p.currentG += 150; if (e.attr === 'Pyrus') e.currentG += 150; }
-    },
-    {
-      title: 'Бездна Даркуса', desc: 'Бакуган стихии Даркус получает +150G', accent: '#a855f7',
-      apply: (p, e) => { if (p.attr === 'Darkus') p.currentG += 150; if (e.attr === 'Darkus') e.currentG += 150; }
-    },
-    {
-      title: 'Штормовой вихрь', desc: 'Бакуганы Вентуса и Аквоса +140G', accent: '#10b981',
-      apply: (p, e) => {
-        if (p.attr === 'Ventus' || p.attr === 'Aquos') p.currentG += 140;
-        if (e.attr === 'Ventus' || e.attr === 'Aquos') e.currentG += 140;
+      id: 'darkness', title: 'Абсолютный мрак',
+      desc: 'Все бакуганы Даркуса получают +100G',
+      accent: '#a855f7',
+      apply: (pList, eList) => {
+        pList.forEach(f => { if (f.data.attr === 'Darkus') f.currentG += 100; });
+        eList.forEach(f => { if (f.data.attr === 'Darkus') f.currentG += 100; });
       }
     },
     {
-      title: 'Сияние Хаоса', desc: 'Бакуганы Хаоса и Сабтерры +140G', accent: '#facc15',
-      apply: (p, e) => {
-        if (p.attr === 'Haos' || p.attr === 'Subterra') p.currentG += 140;
-        if (e.attr === 'Haos' || e.attr === 'Subterra') e.currentG += 140;
+      id: 'forbid', title: 'Запрет',
+      desc: 'Блокирует карты способностей пока открыта',
+      accent: '#94a3b8',
+      apply: () => {}
+    },
+    {
+      id: 'swap', title: 'Обмен сил',
+      desc: 'Твой бакуган меняется силой с врагом',
+      accent: '#38bdf8',
+      apply: (pList, eList) => {
+        if (pList.length && eList.length) {
+          const tmp = pList.at(0).currentG;
+          pList.at(0).currentG = eList.at(0).currentG;
+          eList.at(0).currentG = tmp;
+        }
       }
     },
     {
-      title: 'Обмен силой', desc: 'Бойцы меняются уровнем G', accent: '#38bdf8',
-      apply: (p, e) => { const t = p.currentG; p.currentG = e.currentG; e.currentG = t; }
-    },
-    {
-      title: 'Поле инверсии', desc: 'Побеждает бакуган с МЕНЬШИМ G!', accent: '#f43f5e',
-      invertWinner: true, apply: () => {}
-    },
-    {
-      title: 'Поглотитель энергии', desc: 'Забирает 100G у пришедшего последним', accent: '#f59e0b',
-      apply: (p, e, last) => {
-        if (last === 'enemy') { const d = Math.min(100, e.currentG); e.currentG -= d; p.currentG += d; }
-        else { const d = Math.min(100, p.currentG); p.currentG -= d; e.currentG += d; }
+      id: 'underwater', title: 'Подводный вулкан',
+      desc: 'Даёт +50G Пайрусу и +50G Аквосу',
+      accent: '#ff3b1f',
+      apply: (pList, eList) => {
+        [...pList, ...eList].forEach(f => {
+          if (f.data.attr === 'Pyrus' || f.data.attr === 'Aquos') f.currentG += 50;
+        });
       }
+    },
+    {
+      id: 'yinyang', title: 'Инь-ян',
+      desc: 'Даёт +50G Даркусу и +50G Хаосу',
+      accent: '#facc15',
+      apply: (pList, eList) => {
+        [...pList, ...eList].forEach(f => {
+          if (f.data.attr === 'Darkus' || f.data.attr === 'Haos') f.currentG += 50;
+        });
+      }
+    },
+    {
+      id: 'magnet', title: 'Магнит',
+      desc: 'Притягивает всех бакуганов на эту карту!',
+      accent: '#ec4899',
+      special: 'magnet',
+      apply: () => {}
+    },
+    {
+      id: 'tornado', title: 'Пустынное торнадо',
+      desc: 'Даёт +50G Сабтерре и +50G Вентусу',
+      accent: '#10b981',
+      apply: (pList, eList) => {
+        [...pList, ...eList].forEach(f => {
+          if (f.data.attr === 'Subterra' || f.data.attr === 'Ventus') f.currentG += 50;
+        });
+      }
+    },
+    {
+      id: 'quake', title: 'Землетрясение',
+      desc: 'Убирает др. карты ворот и даёт +50G Сабтерре',
+      accent: '#d97706',
+      special: 'quake',
+      apply: (pList, eList) => {
+        [...pList, ...eList].forEach(f => {
+          if (f.data.attr === 'Subterra') f.currentG += 50;
+        });
+      }
+    },
+    {
+      id: 'quad', title: 'Четверная битва',
+      desc: 'Оба игрока бросают сюда ещё по 1 бакугану!',
+      accent: '#67e8f9',
+      special: 'quad',
+      apply: () => {}
     }
   ];
-
   const container = document.getElementById('canvas-container');
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x070913, 0.015);
@@ -169,15 +231,16 @@ function initGame() {
     ctx.strokeStyle = card.accent; ctx.lineWidth = 22; ctx.strokeRect(18, 18, 476, 684);
     ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('GATE CARD OPEN', 256, 110);
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 38px sans-serif';
-    ctx.fillText(card.title.toUpperCase(), 256, 220);
-    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 28px sans-serif';
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px sans-serif';
+    ctx.fillText(card.title.toUpperCase(), 256, 210);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 26px sans-serif';
     const words = card.desc.split(' ');
-    let line = '', y = 340;
+    let line = '', y = 320;
     words.forEach((w, i) => {
       const test = line + w + ' ';
-      if (ctx.measureText(test).width > 390 && i > 0) { ctx.fillText(line, 256, y); line = w + ' '; y += 42; }
-      else line = test;
+      if (ctx.measureText(test).width > 390 && i > 0) {
+        ctx.fillText(line, 256, y); line = w + ' '; y += 40;
+      } else { line = test; }
     });
     ctx.fillText(line, 256, y);
     return new THREE.CanvasTexture(c);
@@ -238,24 +301,16 @@ function initGame() {
     const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 3), eMat);
     core.position.set(0, 2.35, 0.52); g.add(core);
 
-    let offsets = new Array(1);
-    offsets[0] = 0;
-    if (bakuData.shape === 'hydra') {
-      offsets = new Array(-0.65, 0, 0.65);
-    }
-
-    offsets.forEach((ox, idx) => {
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(ox * 0.4, 2.8, 0),
-        new THREE.Vector3(ox * 1.1, 3.6 + (idx === 1 ? 0.35 : 0), 0.35),
-        new THREE.Vector3(ox * 1.2, 4.1 + (idx === 1 ? 0.4 : 0), 0.95)
-      ]);
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.22, 20), sMat));
-      const head = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 24), eMat);
-      head.rotation.x = Math.PI / 2.2;
-      head.position.set(ox * 1.2, 4.1 + (idx === 1 ? 0.4 : 0), 1.15);
-      g.add(head);
-    });
+    const neckCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 2.8, 0),
+      new THREE.Vector3(0, 3.6, 0.35),
+      new THREE.Vector3(0, 4.1, 0.95)
+    ]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 32, 0.26, 20), sMat));
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.95, 24), eMat);
+    head.rotation.x = Math.PI / 2.2;
+    head.position.set(0, 4.1, 1.15);
+    g.add(head);
 
     [-1, 1].forEach(side => {
       const wCurve = new THREE.CatmullRomCurve3([
@@ -274,10 +329,11 @@ function initGame() {
     return g;
   }
   let playerScore = 0, enemyScore = 0, selectedBakuIndex = 0, isBusy = false;
-  const gateCards = [];
+  const gateCards = [null, null];
   const CARD_POSITIONS = [new THREE.Vector3(-4.6, 0.06, 0), new THREE.Vector3(4.6, 0.06, 0)];
 
   function spawnGateCard(slotIndex) {
+    if (gateCards.at(slotIndex)) scene.remove(gateCards.at(slotIndex).mesh);
     const template = GATE_CARD_POOL[Math.floor(Math.random() * GATE_CARD_POOL.length)];
     const frontTex = createCardFrontTexture(template);
     const geo = new THREE.BoxGeometry(5.6, 0.08, 7.8);
@@ -289,9 +345,9 @@ function initGame() {
       sMat, sMat
     ];
     const mesh = new THREE.Mesh(geo, mats);
-    mesh.position.copy(CARD_POSITIONS[slotIndex]);
+    mesh.position.copy(CARD_POSITIONS.at(slotIndex));
     scene.add(mesh);
-    gateCards[slotIndex] = { slotIndex, data: template, mesh, playerFighter: null, enemyFighter: null, lastOwner: null };
+    gateCards[slotIndex] = { slotIndex, data: template, mesh, playerFighters: [], enemyFighters: [] };
   }
 
   spawnGateCard(0);
@@ -302,12 +358,21 @@ function initGame() {
     deckBar.innerHTML = '';
     PLAYER_DECK.forEach((baku, idx) => {
       const attr = ATTRIBUTES[baku.attr];
-      const onField = gateCards.some(c => c && c.playerFighter && c.playerFighter.data.id === baku.id);
+      const cardOn = gateCards.find(c => c && c.playerFighters.some(f => f.data.id === baku.id));
+      const canFly = baku.id === 'butterfly' && !baku.usedAbility && cardOn && !isBusy;
+
       const div = document.createElement('div');
-      div.className = 'baku-slot' + (selectedBakuIndex === idx ? ' selected' : '') + (onField || isBusy ? ' disabled' : '');
-      div.innerHTML = `<div class="slot-top"><span style="color:${attr.hex}">${attr.name}</span><span>${onField ? 'НА ПОЛЕ' : 'ГОТОВ'}</span></div>
-        <div class="slot-name">${baku.name}</div><div class="slot-g">${baku.baseG}G</div>`;
-      div.onclick = () => { if (!onField && !isBusy) { selectedBakuIndex = idx; renderDeck(); } };
+      div.className = 'baku-slot' + (selectedBakuIndex === idx ? ' selected' : '') + ((cardOn && !canFly) || isBusy ? ' disabled' : '');
+      div.innerHTML = `
+        <div class="slot-top"><span style="color:${attr.hex}">${attr.name}</span><span>${cardOn ? 'НА ПОЛЕ' : 'ГОТОВ'}</span></div>
+        <div class="slot-name">${baku.name}</div>
+        <div class="slot-g">${baku.baseG}G</div>
+        ${canFly ? '<button style="margin-top:4px;width:100%;background:#10b981;color:#fff;border:none;border-radius:6px;padding:3px;font-size:11px;font-weight:700;cursor:pointer;">Перелёт</button>' : ''}
+      `;
+      div.onclick = async () => {
+        if (canFly) { await useButterflyFly(baku, cardOn); return; }
+        if (!cardOn && !isBusy) { selectedBakuIndex = idx; renderDeck(); }
+      };
       deckBar.appendChild(div);
     });
   }
@@ -317,12 +382,32 @@ function initGame() {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   setStatus('Ваш ход: выберите бакугана и кликните на карту ворот');
 
-  function throwBakuganToCard(bakuData, owner, cardObj) {
+  async function useButterflyFly(baku, fromCard) {
+    const otherSlot = fromCard.slotIndex === 0 ? 1 : 0;
+    const toCard = gateCards.at(otherSlot);
+    if (!toCard || toCard.playerFighters.length > 0) {
+      setStatus('На соседней карте уже есть ваш бакуган!');
+      return;
+    }
+    isBusy = true;
+    baku.usedAbility = true;
+    const fighter = fromCard.playerFighters.pop();
+    fighter.openedMesh.position.set(toCard.mesh.position.x, 0.08, toCard.mesh.position.z + 1.85);
+    toCard.playerFighters.push(fighter);
+    setStatus('Бабочка перелетела на соседнюю карту ворот!');
+    renderDeck();
+    if (toCard.playerFighters.length && toCard.enemyFighters.length) await resolveBattle(toCard);
+    isBusy = false;
+    renderDeck();
+  }
+
+  function throwBakuganToCard(bakuData, owner, cardObj, extraIndex = 0) {
     return new Promise(resolve => {
       const sphere = createSphereMesh(bakuData.attr);
       const startPos = owner === 'player' ? new THREE.Vector3(0, 1.2, 13.5) : new THREE.Vector3(0, 1.2, -13.5);
       const offsetZ = owner === 'player' ? 1.85 : -1.85;
-      const targetPos = new THREE.Vector3(cardObj.mesh.position.x, 0.7, cardObj.mesh.position.z + offsetZ);
+      const offsetX = extraIndex === 0 ? 0 : (extraIndex === 1 ? 1.55 : -1.55);
+      const targetPos = new THREE.Vector3(cardObj.mesh.position.x + offsetX, 0.7, cardObj.mesh.position.z + offsetZ);
       sphere.position.copy(startPos);
       scene.add(sphere);
 
@@ -340,9 +425,9 @@ function initGame() {
           openedMesh.position.set(targetPos.x, 0.08, targetPos.z);
           openedMesh.rotation.y = owner === 'player' ? Math.PI : 0;
           scene.add(openedMesh);
-          const fighter = { data: bakuData, attr: bakuData.attr, currentG: bakuData.baseG, openedMesh, spiritMesh: null };
-          if (owner === 'player') cardObj.playerFighter = fighter; else cardObj.enemyFighter = fighter;
-          cardObj.lastOwner = owner;
+          const fighter = { data: bakuData, currentG: bakuData.baseG, openedMesh, spiritMesh: null };
+          if (owner === 'player') cardObj.playerFighters.push(fighter);
+          else cardObj.enemyFighters.push(fighter);
           resolve();
         }
       }
@@ -363,60 +448,112 @@ function initGame() {
     });
   }
 
+  function applyBakuganTraits(pList, eList) {
+    pList.forEach(p => {
+      const eAttrs = eList.map(e => e.data.attr);
+      if (p.data.id === 'earth_golem' && eAttrs.includes('Ventus')) p.currentG += 50;
+      if (p.data.id === 'snowman' && eAttrs.includes('Aquos')) p.currentG += 50;
+      if (p.data.id === 'ice_golem' && eAttrs.includes('Pyrus')) p.currentG -= 50;
+      if (p.data.id === 'fire_mage' && !p.data.usedAbility && eList.length) {
+        p.data.usedAbility = true;
+        eList.at(0).data.baseG = Math.max(0, eList.at(0).data.baseG - 100);
+        eList.at(0).currentG = Math.max(0, eList.at(0).currentG - 100);
+      }
+    });
+    eList.forEach(e => {
+      const pAttrs = pList.map(p => p.data.attr);
+      if (e.data.id === 'earth_golem' && pAttrs.includes('Ventus')) e.currentG += 50;
+      if (e.data.id === 'snowman' && pAttrs.includes('Aquos')) e.currentG += 50;
+      if (e.data.id === 'ice_golem' && pAttrs.includes('Pyrus')) e.currentG -= 50;
+      if (e.data.id === 'fire_mage' && !e.data.usedAbility && pList.length) {
+        e.data.usedAbility = true;
+        pList.at(0).data.baseG = Math.max(0, pList.at(0).data.baseG - 100);
+        pList.at(0).currentG = Math.max(0, pList.at(0).currentG - 100);
+      }
+    });
+  }
   async function resolveBattle(cardObj) {
-    const p = cardObj.playerFighter, e = cardObj.enemyFighter;
     setStatus('Столкновение! Открытие карты ворот...');
     await flipGateCard(cardObj);
-
-    scene.remove(p.openedMesh);
-    scene.remove(e.openedMesh);
-
-    p.spiritMesh = createSpiritMesh(p.data);
-    p.spiritMesh.position.set(cardObj.mesh.position.x, 0.1, cardObj.mesh.position.z + 2.1);
-    p.spiritMesh.rotation.y = Math.PI;
-    scene.add(p.spiritMesh);
-
-    e.spiritMesh = createSpiritMesh(e.data);
-    e.spiritMesh.position.set(cardObj.mesh.position.x, 0.1, cardObj.mesh.position.z - 2.1);
-    scene.add(e.spiritMesh);
 
     const banner = document.getElementById('gate-banner');
     document.getElementById('gate-title').textContent = cardObj.data.title;
     document.getElementById('gate-desc').textContent = cardObj.data.desc;
     banner.classList.add('active');
 
-    const overlay = document.getElementById('battle-overlay');
-    document.getElementById('p-b-name').textContent = p.data.name;
-    document.getElementById('p-b-attr').textContent = ATTRIBUTES[p.data.attr].name;
-    document.getElementById('p-b-attr').style.color = ATTRIBUTES[p.data.attr].hex;
-    document.getElementById('p-b-g').textContent = p.currentG + 'G';
+    if (cardObj.data.special === 'magnet') {
+      const other = gateCards.at(cardObj.slotIndex === 0 ? 1 : 0);
+      if (other) {
+        while (other.playerFighters.length) cardObj.playerFighters.push(other.playerFighters.pop());
+        while (other.enemyFighters.length) cardObj.enemyFighters.push(other.enemyFighters.pop());
+      }
+    } else if (cardObj.data.special === 'quake') {
+      const otherIdx = cardObj.slotIndex === 0 ? 1 : 0;
+      const other = gateCards.at(otherIdx);
+      if (other) {
+        other.playerFighters.forEach(f => scene.remove(f.openedMesh));
+        other.enemyFighters.forEach(f => scene.remove(f.openedMesh));
+        spawnGateCard(otherIdx);
+      }
+    } else if (cardObj.data.special === 'quad') {
+      const pFree = PLAYER_DECK.find(b => !gateCards.some(c => c && c.playerFighters.some(f => f.data.id === b.id)));
+      const eFree = ENEMY_DECK.find(b => !gateCards.some(c => c && c.enemyFighters.some(f => f.data.id === b.id)));
+      if (pFree) await throwBakuganToCard(pFree, 'player', cardObj, 1);
+      if (eFree) await throwBakuganToCard(eFree, 'enemy', cardObj, 1);
+    }
 
-    document.getElementById('e-b-name').textContent = e.data.name;
-    document.getElementById('e-b-attr').textContent = ATTRIBUTES[e.data.attr].name;
-    document.getElementById('e-b-attr').style.color = ATTRIBUTES[e.data.attr].hex;
-    document.getElementById('e-b-g').textContent = e.currentG + 'G';
+    const pList = cardObj.playerFighters;
+    const eList = cardObj.enemyFighters;
+
+    pList.forEach((p, i) => {
+      scene.remove(p.openedMesh);
+      p.spiritMesh = createSpiritMesh(p.data);
+      p.spiritMesh.position.set(cardObj.mesh.position.x + (i * 1.8 - (pList.length - 1) * 0.9), 0.1, cardObj.mesh.position.z + 2.2);
+      p.spiritMesh.rotation.y = Math.PI;
+      scene.add(p.spiritMesh);
+    });
+    eList.forEach((e, i) => {
+      scene.remove(e.openedMesh);
+      e.spiritMesh = createSpiritMesh(e.data);
+      e.spiritMesh.position.set(cardObj.mesh.position.x + (i * 1.8 - (eList.length - 1) * 0.9), 0.1, cardObj.mesh.position.z - 2.2);
+      scene.add(e.spiritMesh);
+    });
+
+    const sumG = list => list.reduce((acc, f) => acc + f.currentG, 0);
+    const overlay = document.getElementById('battle-overlay');
+    document.getElementById('p-b-name').textContent = pList.map(f => f.data.name).join(' + ');
+    document.getElementById('p-b-attr').textContent = pList.map(f => ATTRIBUTES[f.data.attr].name).join(' / ');
+    document.getElementById('p-b-attr').style.color = ATTRIBUTES[pList.at(0).data.attr].hex;
+    document.getElementById('p-b-g').textContent = sumG(pList) + 'G';
+
+    document.getElementById('e-b-name').textContent = eList.map(f => f.data.name).join(' + ');
+    document.getElementById('e-b-attr').textContent = eList.map(f => ATTRIBUTES[f.data.attr].name).join(' / ');
+    document.getElementById('e-b-attr').style.color = ATTRIBUTES[eList.at(0).data.attr].hex;
+    document.getElementById('e-b-g').textContent = sumG(eList) + 'G';
     overlay.classList.add('active');
 
     await wait(1100);
-    cardObj.data.apply(p, e, cardObj.lastOwner);
-    document.getElementById('p-b-g').textContent = p.currentG + 'G';
-    document.getElementById('e-b-g').textContent = e.currentG + 'G';
-    await wait(1600);
+    applyBakuganTraits(pList, eList);
+    cardObj.data.apply(pList, eList);
+    const pTotal = sumG(pList);
+    const eTotal = sumG(eList);
+    document.getElementById('p-b-g').textContent = pTotal + 'G';
+    document.getElementById('e-b-g').textContent = eTotal + 'G';
+    await wait(1700);
 
-    let playerWins = cardObj.data.invertWinner ? (p.currentG <= e.currentG) : (p.currentG >= e.currentG);
-    if (playerWins) {
+    if (pTotal >= eTotal) {
       playerScore++; document.getElementById('player-score').textContent = playerScore;
-      setStatus(`Победа! ${p.data.name} (${p.currentG}G) победил!`);
+      setStatus(`Победа в раунде! (${pTotal}G против ${eTotal}G)`);
     } else {
       enemyScore++; document.getElementById('enemy-score').textContent = enemyScore;
-      setStatus(`Поражение! ${e.data.name} (${e.currentG}G) оказался сильнее!`);
+      setStatus(`Поражение в раунде! (${eTotal}G против ${pTotal}G)`);
     }
 
     await wait(1400);
     banner.classList.remove('active');
     overlay.classList.remove('active');
-    scene.remove(p.spiritMesh);
-    scene.remove(e.spiritMesh);
+    pList.forEach(p => scene.remove(p.spiritMesh));
+    eList.forEach(e => scene.remove(e.spiritMesh));
     scene.remove(cardObj.mesh);
 
     if (playerScore >= 3 || enemyScore >= 3) {
@@ -431,12 +568,14 @@ function initGame() {
   async function enemyTurn() {
     setStatus('Ход соперника...');
     await wait(700);
-    const avail = ENEMY_DECK.filter(b => !gateCards.some(c => c && c.enemyFighter && c.enemyFighter.data.id === b.id));
+    const avail = ENEMY_DECK.filter(b => !gateCards.some(c => c && c.enemyFighters.some(f => f.data.id === b.id)));
+    if (!avail.length) return;
     const chosen = avail[Math.floor(Math.random() * avail.length)];
-    const valid = gateCards.filter(c => !c.enemyFighter);
-    const target = valid.find(c => c.playerFighter) || valid[Math.floor(Math.random() * valid.length)];
+    const valid = gateCards.filter(c => c && c.enemyFighters.length === 0);
+    const target = valid.find(c => c.playerFighters.length > 0) || valid[Math.floor(Math.random() * valid.length)];
+    if (!target) return;
     await throwBakuganToCard(chosen, 'enemy', target);
-    if (target.playerFighter && target.enemyFighter) await resolveBattle(target);
+    if (target.playerFighters.length && target.enemyFighters.length) await resolveBattle(target);
   }
 
   const raycaster = new THREE.Raycaster();
@@ -450,23 +589,23 @@ function initGame() {
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
 
-    const hits = raycaster.intersectObjects(gateCards.map(c => c.mesh));
+    const hits = raycaster.intersectObjects(gateCards.filter(Boolean).map(c => c.mesh));
     if (hits.length === 0) return;
-    const hitCard = gateCards.find(c => c.mesh === hits.at(0).object);
-    if (!hitCard || hitCard.playerFighter) { setStatus('На этой карте уже ваш бакуган!'); return; }
+    const hitCard = gateCards.find(c => c && c.mesh === hits.at(0).object);
+    if (!hitCard || hitCard.playerFighters.length > 0) { setStatus('На этой карте уже ваш бакуган!'); return; }
 
-    const chosen = PLAYER_DECK[selectedBakuIndex];
-    if (gateCards.some(c => c.playerFighter && c.playerFighter.data.id === chosen.id)) {
+    const chosen = PLAYER_DECK.at(selectedBakuIndex);
+    if (gateCards.some(c => c && c.playerFighters.some(f => f.data.id === chosen.id))) {
       setStatus('Этот бакуган уже на арене!'); return;
     }
 
     isBusy = true;
     renderDeck();
     await throwBakuganToCard(chosen, 'player', hitCard);
-    if (hitCard.playerFighter && hitCard.enemyFighter) await resolveBattle(hitCard);
+    if (hitCard.playerFighters.length && hitCard.enemyFighters.length) await resolveBattle(hitCard);
     else await enemyTurn();
 
-    const nextFree = PLAYER_DECK.findIndex(b => !gateCards.some(c => c.playerFighter && c.playerFighter.data.id === b.id));
+    const nextFree = PLAYER_DECK.findIndex(b => !gateCards.some(c => c && c.playerFighters.some(f => f.data.id === b.id)));
     if (nextFree !== -1) selectedBakuIndex = nextFree;
     isBusy = false;
     renderDeck();
@@ -478,8 +617,9 @@ function initGame() {
     controls.update();
     const t = performance.now() * 0.003;
     gateCards.forEach(c => {
-      if (c && c.playerFighter && c.playerFighter.spiritMesh) c.playerFighter.spiritMesh.position.y = 0.1 + Math.sin(t) * 0.12;
-      if (c && c.enemyFighter && c.enemyFighter.spiritMesh) c.enemyFighter.spiritMesh.position.y = 0.1 + Math.cos(t) * 0.12;
+      if (!c) return;
+      c.playerFighters.forEach(f => { if (f.spiritMesh) f.spiritMesh.position.y = 0.1 + Math.sin(t) * 0.12; });
+      c.enemyFighters.forEach(f => { if (f.spiritMesh) f.spiritMesh.position.y = 0.1 + Math.cos(t) * 0.12; });
     });
     renderer.render(scene, camera);
   }
