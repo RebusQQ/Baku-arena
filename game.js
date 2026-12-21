@@ -172,8 +172,6 @@ function initGame() {
       apply: () => {}
     }
   ];
-
-  // Всплывающая подсказка при наведении на вашу карту ворот
   const hoverTip = document.createElement('div');
   hoverTip.style.cssText = 'position:fixed;z-index:25;pointer-events:none;display:none;background:rgba(10,15,28,0.95);border:2px solid #38bdf8;border-radius:12px;padding:10px 14px;max-width:240px;box-shadow:0 8px 24px rgba(0,0,0,0.7);';
   document.body.appendChild(hoverTip);
@@ -190,7 +188,7 @@ function initGame() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   container.appendChild(renderer.domElement);
 
-  const controls = new OrbitControls(camera, renderer.domElement);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.maxPolarAngle = Math.PI / 2.15;
@@ -216,6 +214,7 @@ function initGame() {
   ringMesh.rotation.x = -Math.PI / 2;
   ringMesh.position.y = 0.02;
   scene.add(ringMesh);
+
   function createCardBackTexture(owner) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 720;
     const ctx = c.getContext('2d');
@@ -255,7 +254,6 @@ function initGame() {
 
   const playerBackTex = createCardBackTexture('player');
   const enemyBackTex = createCardBackTexture('enemy');
-
   function createSphereMesh(attrKey) {
     const cfg = ATTRIBUTES[attrKey];
     const g = new THREE.Group();
@@ -336,7 +334,6 @@ function initGame() {
     });
     return g;
   }
-  // Каждый игрок в начале игры берёт по 4 карты ворот
   function drawGateDeck() {
     const shuffled = [...GATE_CARD_POOL].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, 4);
@@ -519,7 +516,6 @@ function initGame() {
       if (other) {
         other.playerFighters.forEach(f => scene.remove(f.openedMesh));
         other.enemyFighters.forEach(f => scene.remove(f.openedMesh));
-        // Возвращаем карту ворот обратно в руку её владельца
         if (other.owner === 'player') playerGateHand.push(other.data);
         else enemyGateHand.push(other.data);
         spawnGateCard(otherIdx);
@@ -585,7 +581,6 @@ function initGame() {
     eList.forEach(e => scene.remove(e.spiritMesh));
     scene.remove(cardObj.mesh);
 
-    // Для победы нужно выиграть 4 карты ворот
     if (playerScore >= 4 || enemyScore >= 4) {
       document.getElementById('end-title').textContent = playerScore >= 4 ? 'ПОБЕДА В МАТЧЕ!' : 'ПОРАЖЕНИЕ';
       document.getElementById('end-desc').textContent = `Счёт: ${playerScore} : ${enemyScore}`;
@@ -612,7 +607,6 @@ function initGame() {
   const pointer = new THREE.Vector2();
   let downPos = { x: 0, y: 0 };
 
-  // Просмотр названия и эффекта своей карты ворот при наведении мыши
   renderer.domElement.addEventListener('pointermove', e => {
     if (isBusy) { hoverTip.style.display = 'none'; return; }
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -682,6 +676,6 @@ function initGame() {
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-renderer.setSize(window.innerWidth, window.innerHeight);
-});
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
 }
