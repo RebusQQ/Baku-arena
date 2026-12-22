@@ -555,6 +555,7 @@ function initGame() {
       }
     }
 
+    g.userData = { isSpirit: true, ownerId: bakuData.id };
     return g;
   }
 
@@ -649,7 +650,6 @@ function initGame() {
     if (idx === -1) return;
     const fighter = fromCard.playerFighters.splice(idx, 1)[0];
 
-    // 1. Жёстко удаляем старого духа и старую фигурку напрямую со сцены
     if (fighter.spiritMesh) {
       scene.remove(fighter.spiritMesh);
       fighter.spiritMesh = null;
@@ -658,8 +658,8 @@ function initGame() {
       scene.remove(fighter.openedMesh);
       fighter.openedMesh = null;
     }
-    
-    // Страховка: ищем и удаляем любого зависшего духа на старой карте
+
+    // Удаляем духа Бабочки со сцены напрямую
     for (let i = scene.children.length - 1; i >= 0; i--) {
       const obj = scene.children[i];
       if (obj.userData && obj.userData.isSpirit && obj.userData.ownerId === baku.id) {
@@ -667,14 +667,7 @@ function initGame() {
       }
     }
 
-    // 2. Создаём новую раскрытую фигурку на новой карте (с защитой от типа аргумента)
-    let toy;
-    try {
-      toy = createOpenedBakuganMesh(baku);
-    } catch (e) {
-      toy = createOpenedBakuganMesh(baku.attr);
-    }
-    
+    const toy = createOpenedBakuganMesh(baku);
     toy.position.set(toCard.mesh.position.x, 0.08, toCard.mesh.position.z + 1.85);
     toy.rotation.y = Math.PI;
     scene.add(toy);
@@ -682,7 +675,6 @@ function initGame() {
     fighter.openedMesh = toy;
     toCard.playerFighters.push(fighter);
 
-    // 3. Обновляем плашку силы G в текущей битве
     if (inBattlePause && activeBattleCard) {
       const sumG = list => list.reduce((acc, f) => acc + f.currentG, 0);
       const pList = activeBattleCard.playerFighters;
@@ -695,27 +687,6 @@ function initGame() {
     renderDeck();
   }
 
-  renderDeck();
-  setTimeout(renderDeck, 100);
-  
-  const setStatus = t => { document.getElementById('status-text').textContent = t; };
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-  setStatus('Ваш ход: выберите бакугана и кликните на карту ворот');
-
-  async function useButterflyFly(baku, fromCard) {
-    const otherSlot = fromCard.slotIndex === 0 ? 1 : 0;
-    const toCard = gateCards.at(otherSlot);
-    if (!toCard || toCard.playerFighters.length > 0) {
-      setStatus('На соседней карте уже есть ваш бакуган!');
-      return;
-    }
-    isBusy = true;
-    baku.usedAbility = true;
-    const fighter = fromCard.playerFighters.pop();
-    fighter.openedMesh.position.set(toCard.mesh.position.x, 0.08, toCard.mesh.position.z + 1.85);
-    toCard.playerFighters.push(fighter);
-    setStatus('Бабочка перелетела на соседнюю карту ворот!');
-    renderDeck();
     if (toCard.playerFighters.length && toCard.enemyFighters.length) await resolveBattle(toCard);
     isBusy = false;
     renderDeck();
@@ -896,8 +867,28 @@ function initGame() {
     await wait(1400);
     banner.classList.remove('active');
     overlay.classList.remove('active');
-    pList.forEach(p => { if (p.spiritMesh) scene.remove(p.spiritMesh); p.spiritMesh = null; });
-    eList.forEach(e => { if (e.spiritMesh) scene.remove(e.spiritMesh); e.spiritMesh = null; });
+
+    // 1. Удаляем всех духов и фигурки, привязанных к этой карте
+    cardObj.playerFighters.forEach(p => {
+      if (p.spiritMesh) scene.remove(p.spiritMesh);
+      if (p.openedMesh) scene.remove(p.openedMesh);
+    });
+    cardObj.enemyFighters.forEach(e => {
+      if (e.spiritMesh) scene.remove(e.spiritMesh);
+      if (e.openedMesh) scene.remove(e.openedMesh);
+    });
+
+    // 2. Железная зачистка сцены от любых оставшихся духов (чтобы не оставалось «призраков»)
+    for (let i = scene.children.length - 1; i >= 0; i--) {
+      const obj = scene.children[i];
+      if (obj.userData && obj.userData.isSpirit) {
+        scene.remove(obj);
+      }
+    }
+
+    // 3. Полностью очищаем списки бойцов на отыгранной карте
+    cardObj.playerFighters = [];
+    cardObj.enemyFighters = [];
     scene.remove(cardObj.mesh);
 
     const playerAlive = PLAYER_DECK.some(b => !b.defeated);
