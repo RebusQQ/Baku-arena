@@ -1,26 +1,3 @@
-document.getElementById('btn-menu-rules').onclick = () => {
-  document.getElementById('main-menu').classList.remove('active');
-  document.getElementById('rules-screen').classList.add('active');
-};
-
-document.getElementById('btn-rules-back').onclick = () => {
-  document.getElementById('rules-screen').classList.remove('active');
-  document.getElementById('main-menu').classList.add('active');
-};
-document.getElementById('btn-menu-play').onclick = () => {
-  document.getElementById('main-menu').classList.remove('active');
-  document.getElementById('setup-screen').classList.add('active');
-  document.getElementById('btn-to-menu').style.display = 'block';
-};
-
-document.getElementById('btn-menu-exit').onclick = () => {
-  window.close();
-  document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;color:#94a3b8;font-size:20px;">Игра закрыта. Можете закрыть эту вкладку браузера.</div>';
-};
-
-document.getElementById('btn-to-menu').onclick = () => {
-  location.reload();
-};
 function loadScript(src) {
   return new Promise((res, rej) => {
     const s = document.createElement('script');
@@ -98,9 +75,13 @@ function renderSetup() {
 renderSetup();
 
 document.getElementById('btn-start').onclick = async () => {
-  PLAYER_DECK = ALL_BAKUGANS.filter(b => pickedIds.has(b.id)).map(b => ({ ...b, usedAbility: false }));
+  PLAYER_DECK = ALL_BAKUGANS.filter(b => pickedIds.has(b.id)).map(b => ({
+    ...b, usedAbility: false, defeated: false
+  }));
   const pool = ALL_BAKUGANS.filter(b => !pickedIds.has(b.id)).sort(() => Math.random() - 0.5);
-  ENEMY_DECK = pool.slice(0, 4).map(b => ({ ...b, usedAbility: false }));
+  ENEMY_DECK = pool.slice(0, 4).map(b => ({
+    ...b, usedAbility: false, defeated: false
+  }));
 
   document.getElementById('setup-screen').classList.remove('active');
   document.getElementById('status-text').textContent = 'Загрузка 3D-арены...';
@@ -404,17 +385,27 @@ function initGame() {
     PLAYER_DECK.forEach((baku, idx) => {
       const attr = ATTRIBUTES[baku.attr];
       const cardOn = gateCards.find(c => c && c.playerFighters.some(f => f.data.id === baku.id));
-      const canFly = baku.id === 'butterfly' && !baku.usedAbility && cardOn && !isBusy;
+      const isDefeated = baku.defeated;
+      const canFly = baku.id === 'butterfly' && !baku.usedAbility && cardOn && !isBusy && !isDefeated;
 
       const div = document.createElement('div');
-      div.className = 'baku-slot' + (selectedBakuIndex === idx ? ' selected' : '') + ((cardOn && !canFly) || isBusy ? ' disabled' : '');
+      div.className = 'baku-slot' +
+        (isDefeated ? ' defeated' : '') +
+        (selectedBakuIndex === idx && !isDefeated ? ' selected' : '') +
+        (((cardOn && !canFly) || isBusy || isDefeated) ? ' disabled' : '');
+
       div.innerHTML = `
-        <div class="slot-top"><span style="color:${attr.hex}">${attr.name}</span><span>${cardOn ? 'НА ПОЛЕ' : 'ГОТОВ'}</span></div>
+        <div class="slot-top">
+          <span style="color:${attr.hex}">${attr.name}</span>
+          <span>${isDefeated ? 'ВЫБЫЛ' : (cardOn ? 'НА ПОЛЕ' : 'ГОТОВ')}</span>
+        </div>
         <div class="slot-name">${baku.name}</div>
         <div class="slot-g">${baku.baseG}G</div>
+        ${isDefeated ? '<div class="defeated-stamp">ПОВЕРЖЕН</div>' : ''}
         ${canFly ? '<button style="margin-top:4px;width:100%;background:#10b981;color:#fff;border:none;border-radius:6px;padding:3px;font-size:11px;font-weight:700;cursor:pointer;">Перелёт</button>' : ''}
       `;
       div.onclick = async () => {
+        if (isDefeated) return;
         if (canFly) { await useButterflyFly(baku, cardOn); return; }
         if (!cardOn && !isBusy) { selectedBakuIndex = idx; renderDeck(); }
       };
@@ -445,7 +436,6 @@ function initGame() {
     isBusy = false;
     renderDeck();
   }
-
   function throwBakuganToCard(bakuData, owner, cardObj, extraIndex = 0) {
     return new Promise(resolve => {
       const sphere = createSphereMesh(bakuData.attr);
@@ -492,6 +482,7 @@ function initGame() {
       requestAnimationFrame(step);
     });
   }
+
   function applyBakuganTraits(pList, eList) {
     pList.forEach(p => {
       const eAttrs = eList.map(e => e.data.attr);
@@ -544,12 +535,11 @@ function initGame() {
         spawnGateCard(otherIdx);
       }
     } else if (cardObj.data.special === 'quad') {
-      const pFree = PLAYER_DECK.find(b => !gateCards.some(c => c && c.playerFighters.some(f => f.data.id === b.id)));
-      const eFree = ENEMY_DECK.find(b => !gateCards.some(c => c && c.enemyFighters.some(f => f.data.id === b.id)));
+      const pFree = PLAYER_DECK.find(b => !b.defeated && !gateCards.some(c => c && c.playerFighters.some(f => f.data.id === b.id)));
+      const eFree = ENEMY_DECK.find(b => !b.defeated && !gateCards.some(c => c && c.enemyFighters.some(f => f.data.id === b.id)));
       if (pFree) await throwBakuganToCard(pFree, 'player', cardObj, 1);
       if (eFree) await throwBakuganToCard(eFree, 'enemy', cardObj, 1);
     }
-
     const pList = cardObj.playerFighters;
     const eList = cardObj.enemyFighters;
 
@@ -590,13 +580,18 @@ function initGame() {
     await wait(1700);
 
     if (pTotal >= eTotal) {
-      playerScore++; document.getElementById('player-score').textContent = playerScore;
+      playerScore++;
+      document.getElementById('player-score').textContent = playerScore;
+      eList.forEach(e => { e.data.defeated = true; });
       setStatus(`Победа в раунде! (${pTotal}G против ${eTotal}G)`);
     } else {
-      enemyScore++; document.getElementById('enemy-score').textContent = enemyScore;
+      enemyScore++;
+      document.getElementById('enemy-score').textContent = enemyScore;
+      pList.forEach(p => { p.data.defeated = true; });
       setStatus(`Поражение в раунде! (${eTotal}G против ${pTotal}G)`);
     }
 
+    renderDeck();
     await wait(1400);
     banner.classList.remove('active');
     overlay.classList.remove('active');
@@ -604,8 +599,12 @@ function initGame() {
     eList.forEach(e => scene.remove(e.spiritMesh));
     scene.remove(cardObj.mesh);
 
-    if (playerScore >= 4 || enemyScore >= 4) {
-      document.getElementById('end-title').textContent = playerScore >= 4 ? 'ПОБЕДА В МАТЧЕ!' : 'ПОРАЖЕНИЕ';
+    const playerAlive = PLAYER_DECK.some(b => !b.defeated);
+    const enemyAlive = ENEMY_DECK.some(b => !b.defeated);
+
+    if (playerScore >= 4 || enemyScore >= 4 || !playerAlive || !enemyAlive) {
+      const won = playerScore >= 4 || !enemyAlive;
+      document.getElementById('end-title').textContent = won ? 'ПОБЕДА В МАТЧЕ!' : 'ПОРАЖЕНИЕ';
       document.getElementById('end-desc').textContent = `Счёт: ${playerScore} : ${enemyScore}`;
       document.getElementById('modal-end').classList.add('active');
       return;
@@ -616,7 +615,7 @@ function initGame() {
   async function enemyTurn() {
     setStatus('Ход соперника...');
     await wait(700);
-    const avail = ENEMY_DECK.filter(b => !gateCards.some(c => c && c.enemyFighters.some(f => f.data.id === b.id)));
+    const avail = ENEMY_DECK.filter(b => !b.defeated && !gateCards.some(c => c && c.enemyFighters.some(f => f.data.id === b.id)));
     if (!avail.length) return;
     const chosen = avail[Math.floor(Math.random() * avail.length)];
     const valid = gateCards.filter(c => c && c.enemyFighters.length === 0);
@@ -665,8 +664,8 @@ function initGame() {
     if (!hitCard || hitCard.playerFighters.length > 0) { setStatus('На этой карте уже ваш бакуган!'); return; }
 
     const chosen = PLAYER_DECK.at(selectedBakuIndex);
-    if (gateCards.some(c => c && c.playerFighters.some(f => f.data.id === chosen.id))) {
-      setStatus('Этот бакуган уже на арене!'); return;
+    if (!chosen || chosen.defeated || gateCards.some(c => c && c.playerFighters.some(f => f.data.id === chosen.id))) {
+      setStatus('Выберите доступного бакугана внизу!'); return;
     }
 
     isBusy = true;
@@ -676,7 +675,7 @@ function initGame() {
     if (hitCard.playerFighters.length && hitCard.enemyFighters.length) await resolveBattle(hitCard);
     else await enemyTurn();
 
-    const nextFree = PLAYER_DECK.findIndex(b => !gateCards.some(c => c && c.playerFighters.some(f => f.data.id === b.id)));
+    const nextFree = PLAYER_DECK.findIndex(b => !b.defeated && !gateCards.some(c => c && c.playerFighters.some(f => f.data.id === b.id)));
     if (nextFree !== -1) selectedBakuIndex = nextFree;
     isBusy = false;
     renderDeck();
