@@ -135,3 +135,17 @@ body { background: #070913; color: #f1f5f9; font-family: 'Segoe UI', Arial, sans
 }
 .pick-card.picked { border-color: #fbbf24; background: #293548; }
 .btn-start:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+.baku-slot { position: relative; overflow: hidden; }
+.baku-slot.defeated {
+  opacity: 0.38;
+  border-color: rgba(244, 63, 94, 0.5);
+  background: #090d16;
+  cursor: not-allowed;
+}
+.defeated-stamp {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 10, 20, 0.55); color: #ef4444; font-size: 15px; font-weight: 900;
+  letter-spacing: 1.5px; text-transform: uppercase; text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+  transform: rotate(-10deg); pointer-events: none;
+}
