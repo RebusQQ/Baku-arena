@@ -193,6 +193,7 @@ function initGame() {
   container.appendChild(renderer.domElement);
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enablePan = false;
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.maxPolarAngle = Math.PI / 2.15;
@@ -637,7 +638,7 @@ function initGame() {
     });
   }
 
-  async function useButterflyFly(baku, fromCard) {
+    async function useButterflyFly(baku, fromCard) {
     const otherSlot = fromCard.slotIndex === 0 ? 1 : 0;
     const toCard = gateCards.at(otherSlot);
     if (!toCard || toCard.playerFighters.length > 0) {
@@ -648,20 +649,26 @@ function initGame() {
     const idx = fromCard.playerFighters.findIndex(f => f.data.id === baku.id);
     const fighter = fromCard.playerFighters.splice(idx, 1).at(0);
 
-    // Если перелёт выполнен во время паузы боя — убираем духа и возвращаем раскрытую модель на соседнюю карту
+    // Полностью удаляем и духа, и старую фигурку со сцены
     if (fighter.spiritMesh) {
       scene.remove(fighter.spiritMesh);
       fighter.spiritMesh = null;
     }
-    if (!fighter.openedMesh) {
-      fighter.openedMesh = createOpenedBakuganMesh(baku);
-      scene.add(fighter.openedMesh);
+    if (fighter.openedMesh) {
+      scene.remove(fighter.openedMesh);
+      fighter.openedMesh = null;
     }
-    fighter.openedMesh.position.set(toCard.mesh.position.x, 0.08, toCard.mesh.position.z + 1.85);
-    fighter.openedMesh.rotation.y = Math.PI;
+
+    // Создаём новую раскрытую модельку на соседней карте ворот
+    const newOpened = createOpenedBakuganMesh(baku);
+    newOpened.position.set(toCard.mesh.position.x, 0.08, toCard.mesh.position.z + 1.85);
+    newOpened.rotation.y = Math.PI;
+    scene.add(newOpened);
+    fighter.openedMesh = newOpened;
+
     toCard.playerFighters.push(fighter);
 
-    // Обновляем плашку силы G в текущем бою, если он идёт
+    // Обновляем счётчик силы G в текущей битве
     if (inBattlePause && activeBattleCard) {
       const sumG = list => list.reduce((acc, f) => acc + f.currentG, 0);
       const pList = activeBattleCard.playerFighters;
