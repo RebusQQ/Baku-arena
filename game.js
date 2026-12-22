@@ -258,21 +258,74 @@ function initGame() {
 
   const playerBackTex = createCardBackTexture('player');
   const enemyBackTex = createCardBackTexture('enemy');
-  function createSphereMesh(attrKey) {
+    function createSphereMesh(attrKey) {
     const cfg = ATTRIBUTES[attrKey];
     const g = new THREE.Group();
-    const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.68, 32, 32),
-      new THREE.MeshStandardMaterial({ color: cfg.color, metalness: 0.5, roughness: 0.25 })
-    );
+
+    // Базовый материал корпуса (глянцевый пластик)
+    const mainMat = new THREE.MeshStandardMaterial({ 
+      color: cfg.color, metalness: 0.35, roughness: 0.25 
+    });
+    // Вторичный акцентный материал (металл/серебро/золото)
+    const accentColor = (attrKey === 'Pyrus' || attrKey === 'Darkus') ? 0xfacc15 : 0xe2e8f0;
+    const accentMat = new THREE.MeshStandardMaterial({ 
+      color: accentColor, metalness: 0.85, roughness: 0.2 
+    });
+    // Тёмный материал для глубоких швов раскрытия
+    const seamMat = new THREE.MeshBasicMaterial({ color: 0x050811 });
+
+    // 1. Основное ядро сферы
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.68, 32, 32), mainMat);
     g.add(core);
-    const bMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85 });
-    const b1 = new THREE.Mesh(new THREE.TorusGeometry(0.69, 0.04, 16, 48), bMat);
-    const b2 = new THREE.Mesh(new THREE.TorusGeometry(0.69, 0.04, 16, 48), bMat);
-    b2.rotation.y = Math.PI / 2;
-    g.add(b1, b2);
+
+    // 2. Тёмные прорези (швы, по которым бакуган раскрывается)
+    const mainSeam = new THREE.Mesh(new THREE.TorusGeometry(0.682, 0.025, 12, 48), seamMat);
+    mainSeam.rotation.y = Math.PI / 2;
+    g.add(mainSeam);
+
+    const crossSeam = new THREE.Mesh(new THREE.TorusGeometry(0.682, 0.02, 12, 48), seamMat);
+    crossSeam.rotation.x = Math.PI / 3;
+    g.add(crossSeam);
+
+    // 3. Боковые шарниры-крылья (складные элементы по бокам сферы)
+    const hingeGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.14, 16);
+    hingeGeo.rotateZ(Math.PI / 2);
+    
+    const leftHinge = new THREE.Mesh(hingeGeo, accentMat);
+    leftHinge.position.set(-0.64, 0, 0);
+    const rightHinge = new THREE.Mesh(hingeGeo, accentMat);
+    rightHinge.position.set(0.64, 0, 0);
+    g.add(leftHinge, rightHinge);
+
+    // Декоративные рельефные накладки на бока
+    const sidePlateGeo = new THREE.BoxGeometry(0.12, 0.45, 0.35);
+    const leftPlate = new THREE.Mesh(sidePlateGeo, mainMat);
+    leftPlate.position.set(-0.67, 0.05, -0.05);
+    const rightPlate = new THREE.Mesh(sidePlateGeo, mainMat);
+    rightPlate.position.set(0.67, 0.05, -0.05);
+    g.add(leftPlate, rightPlate);
+
+    // 4. Верхний гребень (сложенная голова/рог)
+    const crest = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.75), accentMat);
+    crest.position.set(0, 0.64, -0.05);
+    g.add(crest);
+
+    // 5. Передняя лицевая панель и светящийся глаз стихии
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.15), seamMat);
+    visor.position.set(0, 0.08, 0.62);
+    g.add(visor);
+
+    const eye = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 16, 16), 
+      new THREE.MeshBasicMaterial({ color: cfg.glow })
+    );
+    eye.scale.set(1.2, 0.7, 0.5);
+    eye.position.set(0, 0.08, 0.67);
+    g.add(eye);
+
     return g;
   }
+
 
   function createOpenedBakuganMesh(attrKey) {
     const cfg = ATTRIBUTES[attrKey];
