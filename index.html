@@ -16,9 +16,9 @@
       <h1>BAKUARENA</h1>
       <p class="menu-desc">Тактические 3D-сражения на картах ворот</p>
       <div class="menu-buttons">
-        <button class="btn-play" id="btn-menu-play">ИГРАТЬ</button>
-        <button class="btn-rules" id="btn-menu-rules">ПРАВИЛА</button>
-        <button class="btn-exit" id="btn-menu-exit">ВЫХОД</button>
+        <button class="btn-play" id="btn-menu-play" onclick="document.getElementById('main-menu').classList.remove('active');document.getElementById('setup-screen').classList.add('active');document.getElementById('btn-to-menu').style.display='block';">ИГРАТЬ</button>
+        <button class="btn-rules" id="btn-menu-rules" onclick="document.getElementById('main-menu').classList.remove('active');document.getElementById('rules-screen').classList.add('active');">ПРАВИЛА</button>
+        <button class="btn-exit" id="btn-menu-exit" onclick="window.close();document.body.innerHTML='<div style=\'display:flex;height:100vh;align-items:center;justify-content:center;color:#94a3b8;font-size:20px;\'>Игра закрыта. Можете закрыть вкладку.</div>';">ВЫХОД</button>
       </div>
     </div>
   </div>
