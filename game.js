@@ -645,17 +645,13 @@ function initGame() {
     }
     baku.usedAbility = true;
 
-    // 1. Забираем Бабочку из текущей битвы
     const idx = fromCard.playerFighters.findIndex(f => f.data.id === baku.id);
     if (idx === -1) return;
     const fighter = fromCard.playerFighters.splice(idx, 1)[0];
 
-    // 2. Жёстко удаляем со сцены и её духа, и старую фигурку
+    // Удаляем ВСЕ визуальные объекты этого бойца со сцены
     if (fighter.spiritMesh) {
       scene.remove(fighter.spiritMesh);
-      fighter.spiritMesh.traverse(obj => {
-        if (obj.geometry) obj.geometry.dispose();
-      });
       fighter.spiritMesh = null;
     }
     if (fighter.openedMesh) {
@@ -663,15 +659,15 @@ function initGame() {
       fighter.openedMesh = null;
     }
 
-    // 3. Ставим новую раскрытую фигурку на соседнюю карту ворот
-    const newOpened = createOpenedBakuganMesh(baku);
-    newOpened.position.set(toCard.mesh.position.x, 0.08, toCard.mesh.position.z + 1.85);
-    newOpened.rotation.y = Math.PI;
-    scene.add(newOpened);
-    fighter.openedMesh = newOpened;
+    // Ставим на соседнюю карту именно раскрытую игрушку (НЕ духа!)
+    const toy = createOpenedBakuganMesh(baku);
+    toy.position.set(toCard.mesh.position.x, 0.08, toCard.mesh.position.z + 1.85);
+    toy.rotation.y = Math.PI;
+    scene.add(toy);
+
+    fighter.openedMesh = toy;
     toCard.playerFighters.push(fighter);
 
-    // 4. Обновляем плашку силы G в текущей битве
     if (inBattlePause && activeBattleCard) {
       const sumG = list => list.reduce((acc, f) => acc + f.currentG, 0);
       const pList = activeBattleCard.playerFighters;
