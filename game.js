@@ -687,7 +687,7 @@ function initGame() {
     renderDeck();
   }
 
-    if (toCard.playerFighters.length && toCard.enemyFighters.length) await resolveBattle(toCard);
+  if (toCard.playerFighters.length && toCard.enemyFighters.length) await resolveBattle(toCard);
     isBusy = false;
     renderDeck();
   }
