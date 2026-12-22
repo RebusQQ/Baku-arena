@@ -605,19 +605,19 @@ function initGame() {
 
   const deckBar = document.getElementById('deck-bar');
   function renderDeck() {
-    deckBar.innerHTML = '';
+    const bar = document.getElementById('deck-bar');
+    if (!bar) return;
+    bar.innerHTML = '';
     PLAYER_DECK.forEach((baku, idx) => {
       const attr = ATTRIBUTES[baku.attr];
       const cardOn = gateCards.find(c => c && c.playerFighters.some(f => f.data.id === baku.id));
       const isDefeated = baku.defeated;
-      // Перелёт Бабочки доступен во время паузы в бою (или в свой ход)
-      const canFly = baku.id === 'butterfly' && !baku.usedAbility && cardOn && !isDefeated && (inBattlePause || !isBusy);
 
       const div = document.createElement('div');
       div.className = 'baku-slot' +
         (isDefeated ? ' defeated' : '') +
         (selectedBakuIndex === idx && !isDefeated ? ' selected' : '') +
-        (((cardOn && !canFly) || isBusy || isDefeated) ? ' disabled' : '');
+        ((cardOn || isBusy || isDefeated) ? ' disabled' : '');
 
       div.innerHTML = `
         <div class="slot-top">
@@ -627,20 +627,18 @@ function initGame() {
         <div class="slot-name">${baku.name}</div>
         <div class="slot-g">${baku.baseG}G</div>
         ${isDefeated ? '<div class="defeated-stamp">ПОВЕРЖЕН</div>' : ''}
-        ${canFly ? '<button style="margin-top:4px;width:100%;background:#10b981;color:#fff;border:none;border-radius:6px;padding:3px;font-size:11px;font-weight:700;cursor:pointer;">Перелёт</button>' : ''}
       `;
-      div.onclick = async () => {
-        if (isDefeated) return;
-        if (canFly) { await useButterflyFly(baku, cardOn); return; }
-        if (!cardOn && !isBusy) { selectedBakuIndex = idx; renderDeck(); }
+      div.onclick = () => {
+        if (!isDefeated && !cardOn && !isBusy) {
+          selectedBakuIndex = idx;
+          renderDeck();
+        }
       };
-      deckBar.appendChild(div);
+      bar.appendChild(div);
     });
   }
 
-    async function useButterflyFly(baku, fromCard) {
-    const otherSlot = fromCard.slotIndex === 0 ? 1 : 0;
-    const toCard = gateCards.at(otherSlot);
+    function useButterflyFly(baku, fromCard, toCard) {
     if (!toCard || toCard.playerFighters.length > 0) {
       setStatus('На соседней карте уже есть ваш бакуган!');
       return;
@@ -649,7 +647,6 @@ function initGame() {
     const idx = fromCard.playerFighters.findIndex(f => f.data.id === baku.id);
     const fighter = fromCard.playerFighters.splice(idx, 1).at(0);
 
-    // Полностью удаляем и духа, и старую фигурку со сцены
     if (fighter.spiritMesh) {
       scene.remove(fighter.spiritMesh);
       fighter.spiritMesh = null;
@@ -659,34 +656,28 @@ function initGame() {
       fighter.openedMesh = null;
     }
 
-    // Создаём новую раскрытую модельку на соседней карте ворот
     const newOpened = createOpenedBakuganMesh(baku);
     newOpened.position.set(toCard.mesh.position.x, 0.08, toCard.mesh.position.z + 1.85);
     newOpened.rotation.y = Math.PI;
     scene.add(newOpened);
     fighter.openedMesh = newOpened;
-
     toCard.playerFighters.push(fighter);
 
-    // Обновляем счётчик силы G в текущей битве
     if (inBattlePause && activeBattleCard) {
       const sumG = list => list.reduce((acc, f) => acc + f.currentG, 0);
       const pList = activeBattleCard.playerFighters;
       document.getElementById('p-b-name').textContent = pList.length ? pList.map(f => f.data.name).join(' + ') : 'Нет бойцов';
+      if (pList.length) document.getElementById('p-b-attr').style.color = ATTRIBUTES[pList.at(0).data.attr].hex;
       document.getElementById('p-b-g').textContent = sumG(pList) + 'G';
     }
 
     setStatus('Бабочка перелетела на соседнюю карту ворот!');
     renderDeck();
-
-    if (!inBattlePause && toCard.playerFighters.length && toCard.enemyFighters.length) {
-      isBusy = true;
-      await resolveBattle(toCard);
-      isBusy = false;
-      renderDeck();
-    }
   }
 
+  renderDeck();
+  setTimeout(renderDeck, 100);
+  
   const setStatus = t => { document.getElementById('status-text').textContent = t; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   setStatus('Ваш ход: выберите бакугана и кликните на карту ворот');
@@ -942,7 +933,8 @@ function initGame() {
 
   renderer.domElement.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
   renderer.domElement.addEventListener('pointerup', async e => {
-    if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6 || isBusy) return;
+    if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
@@ -950,11 +942,32 @@ function initGame() {
     const hits = raycaster.intersectObjects(gateCards.filter(Boolean).map(c => c.mesh));
     if (hits.length === 0) return;
     const hitCard = gateCards.find(c => c && c.mesh === hits.at(0).object);
-    if (!hitCard || hitCard.playerFighters.length > 0) { setStatus('На этой карте уже ваш бакуган!'); return; }
+    if (!hitCard) return;
+
+    // Если сейчас пауза боя — проверяем, можно ли перелететь Бабочкой на кликнутую карту
+    if (inBattlePause && activeBattleCard) {
+      if (hitCard.slotIndex !== activeBattleCard.slotIndex) {
+        const butterflyFighter = activeBattleCard.playerFighters.find(
+          f => f.data.id === 'butterfly' && !f.data.usedAbility
+        );
+        if (butterflyFighter) {
+          useButterflyFly(butterflyFighter.data, activeBattleCard, hitCard);
+          return;
+        }
+      }
+      return;
+    }
+
+    if (isBusy) return;
+    if (hitCard.playerFighters.length > 0) {
+      setStatus('На этой карте уже ваш бакуган!');
+      return;
+    }
 
     const chosen = PLAYER_DECK.at(selectedBakuIndex);
     if (!chosen || chosen.defeated || gateCards.some(c => c && c.playerFighters.some(f => f.data.id === chosen.id))) {
-      setStatus('Выберите доступного бакугана внизу!'); return;
+      setStatus('Выберите доступного бакугана внизу!');
+      return;
     }
 
     isBusy = true;
