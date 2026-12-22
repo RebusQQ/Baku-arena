@@ -649,7 +649,7 @@ function initGame() {
     if (idx === -1) return;
     const fighter = fromCard.playerFighters.splice(idx, 1)[0];
 
-    // Удаляем ВСЕ визуальные объекты этого бойца со сцены
+    // 1. Жёстко удаляем старого духа и старую фигурку напрямую со сцены
     if (fighter.spiritMesh) {
       scene.remove(fighter.spiritMesh);
       fighter.spiritMesh = null;
@@ -658,9 +658,23 @@ function initGame() {
       scene.remove(fighter.openedMesh);
       fighter.openedMesh = null;
     }
+    
+    // Страховка: ищем и удаляем любого зависшего духа на старой карте
+    for (let i = scene.children.length - 1; i >= 0; i--) {
+      const obj = scene.children[i];
+      if (obj.userData && obj.userData.isSpirit && obj.userData.ownerId === baku.id) {
+        scene.remove(obj);
+      }
+    }
 
-    // Ставим на соседнюю карту именно раскрытую игрушку (НЕ духа!)
-    const toy = createOpenedBakuganMesh(baku);
+    // 2. Создаём новую раскрытую фигурку на новой карте (с защитой от типа аргумента)
+    let toy;
+    try {
+      toy = createOpenedBakuganMesh(baku);
+    } catch (e) {
+      toy = createOpenedBakuganMesh(baku.attr);
+    }
+    
     toy.position.set(toCard.mesh.position.x, 0.08, toCard.mesh.position.z + 1.85);
     toy.rotation.y = Math.PI;
     scene.add(toy);
@@ -668,6 +682,7 @@ function initGame() {
     fighter.openedMesh = toy;
     toCard.playerFighters.push(fighter);
 
+    // 3. Обновляем плашку силы G в текущей битве
     if (inBattlePause && activeBattleCard) {
       const sumG = list => list.reduce((acc, f) => acc + f.currentG, 0);
       const pList = activeBattleCard.playerFighters;
@@ -815,6 +830,7 @@ function initGame() {
     pList.forEach((p, i) => {
       scene.remove(p.openedMesh);
       p.spiritMesh = createSpiritMesh(p.data);
+      p.spiritMesh.userData = { isSpirit: true, ownerId: p.data.id };
       p.spiritMesh.position.set(cardObj.mesh.position.x + (i * 1.8 - (pList.length - 1) * 0.9), 0.1, cardObj.mesh.position.z + 2.2);
       p.spiritMesh.rotation.y = Math.PI;
       scene.add(p.spiritMesh);
