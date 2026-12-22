@@ -114,9 +114,9 @@ function initGame() {
       accent: '#38bdf8',
       apply: (pList, eList) => {
         if (pList.length && eList.length) {
-          const tmp = pList.at(0).currentG;
-          pList.at(0).currentG = eList.at(0).currentG;
-          eList.at(0).currentG = tmp;
+          const tmp = pList[0].currentG;
+          pList[0].currentG = eList[0].currentG;
+          eList[0].currentG = tmp;
         }
       }
     },
@@ -176,6 +176,7 @@ function initGame() {
       apply: () => {}
     }
   ];
+
   const hoverTip = document.createElement('div');
   hoverTip.style.cssText = 'position:fixed;z-index:25;pointer-events:none;display:none;background:rgba(10,15,28,0.95);border:2px solid #38bdf8;border-radius:12px;padding:10px 14px;max-width:240px;box-shadow:0 8px 24px rgba(0,0,0,0.7);';
   document.body.appendChild(hoverTip);
@@ -193,9 +194,9 @@ function initGame() {
   container.appendChild(renderer.domElement);
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enablePan = false;
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
+  controls.enablePan = false;
   controls.maxPolarAngle = Math.PI / 2.15;
   controls.minDistance = 10;
   controls.maxDistance = 36;
@@ -259,78 +260,42 @@ function initGame() {
 
   const playerBackTex = createCardBackTexture('player');
   const enemyBackTex = createCardBackTexture('enemy');
-    function createSphereMesh(attrKey) {
+  function createSphereMesh(attrKey) {
     const cfg = ATTRIBUTES[attrKey];
     const g = new THREE.Group();
-
-    // Базовый материал корпуса (глянцевый пластик)
-    const mainMat = new THREE.MeshStandardMaterial({ 
-      color: cfg.color, metalness: 0.35, roughness: 0.25 
-    });
-    // Вторичный акцентный материал (металл/серебро/золото)
+    const mainMat = new THREE.MeshStandardMaterial({ color: cfg.color, metalness: 0.35, roughness: 0.25 });
     const accentColor = (attrKey === 'Pyrus' || attrKey === 'Darkus') ? 0xfacc15 : 0xe2e8f0;
-    const accentMat = new THREE.MeshStandardMaterial({ 
-      color: accentColor, metalness: 0.85, roughness: 0.2 
-    });
-    // Тёмный материал для глубоких швов раскрытия
+    const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, metalness: 0.85, roughness: 0.2 });
     const seamMat = new THREE.MeshBasicMaterial({ color: 0x050811 });
 
-    // 1. Основное ядро сферы
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.68, 32, 32), mainMat);
-    g.add(core);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.68, 32, 32), mainMat));
 
-    // 2. Тёмные прорези (швы, по которым бакуган раскрывается)
     const mainSeam = new THREE.Mesh(new THREE.TorusGeometry(0.682, 0.025, 12, 48), seamMat);
     mainSeam.rotation.y = Math.PI / 2;
-    g.add(mainSeam);
-
     const crossSeam = new THREE.Mesh(new THREE.TorusGeometry(0.682, 0.02, 12, 48), seamMat);
     crossSeam.rotation.x = Math.PI / 3;
-    g.add(crossSeam);
+    g.add(mainSeam, crossSeam);
 
-    // 3. Боковые шарниры-крылья (складные элементы по бокам сферы)
     const hingeGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.14, 16);
     hingeGeo.rotateZ(Math.PI / 2);
-    
-    const leftHinge = new THREE.Mesh(hingeGeo, accentMat);
-    leftHinge.position.set(-0.64, 0, 0);
-    const rightHinge = new THREE.Mesh(hingeGeo, accentMat);
-    rightHinge.position.set(0.64, 0, 0);
-    g.add(leftHinge, rightHinge);
+    const lHinge = new THREE.Mesh(hingeGeo, accentMat); lHinge.position.set(-0.64, 0, 0);
+    const rHinge = new THREE.Mesh(hingeGeo, accentMat); rHinge.position.set(0.64, 0, 0);
+    g.add(lHinge, rHinge);
 
-    // Декоративные рельефные накладки на бока
-    const sidePlateGeo = new THREE.BoxGeometry(0.12, 0.45, 0.35);
-    const leftPlate = new THREE.Mesh(sidePlateGeo, mainMat);
-    leftPlate.position.set(-0.67, 0.05, -0.05);
-    const rightPlate = new THREE.Mesh(sidePlateGeo, mainMat);
-    rightPlate.position.set(0.67, 0.05, -0.05);
-    g.add(leftPlate, rightPlate);
-
-    // 4. Верхний гребень (сложенная голова/рог)
     const crest = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.75), accentMat);
     crest.position.set(0, 0.64, -0.05);
-    g.add(crest);
-
-    // 5. Передняя лицевая панель и светящийся глаз стихии
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.15), seamMat);
     visor.position.set(0, 0.08, 0.62);
-    g.add(visor);
-
-    const eye = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 16, 16), 
-      new THREE.MeshBasicMaterial({ color: cfg.glow })
-    );
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), new THREE.MeshBasicMaterial({ color: cfg.glow }));
     eye.scale.set(1.2, 0.7, 0.5);
     eye.position.set(0, 0.08, 0.67);
-    g.add(eye);
-
+    g.add(crest, visor, eye);
     return g;
   }
 
-
-    function createOpenedBakuganMesh(bakuData) {
-    const attrKey = bakuData.attr;
-    const id = bakuData.id;
+  function createOpenedBakuganMesh(bakuData) {
+    const attrKey = typeof bakuData === 'string' ? bakuData : bakuData.attr;
+    const id = typeof bakuData === 'string' ? '' : bakuData.id;
     const cfg = ATTRIBUTES[attrKey];
     const g = new THREE.Group();
 
@@ -339,100 +304,70 @@ function initGame() {
     const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, metalness: 0.85, roughness: 0.2 });
     const glowMat = new THREE.MeshBasicMaterial({ color: cfg.glow });
 
-    // 1. Нижнее основание (раскрытые нижние створки сферы)
-    const base = new THREE.Mesh(
-      new THREE.SphereGeometry(0.75, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mainMat
-    );
+    const base = new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mainMat);
     base.position.y = 0.75;
     g.add(base);
 
-    // Определяем тип тела по ID бакугана
     const isGolem = id.includes('golem') || id === 'snowman';
     const isSnake = id.includes('snake') || id === 'earth_worm';
     const isWinged = id === 'butterfly' || id === 'raven' || id === 'angel';
 
     if (isGolem) {
-      // Массивный торс, широкие наплечники и тяжелые руки
       const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.9, 0.75), mainMat);
-      torso.position.y = 1.05; g.add(torso);
-      
+      torso.position.y = 1.05;
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), accentMat);
-      head.position.set(0, 1.65, 0.15); g.add(head);
-
+      head.position.set(0, 1.65, 0.15);
+      g.add(torso, head);
       [-1, 1].forEach(side => {
         const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.65, 0.6), accentMat);
         shoulder.position.set(side * 0.72, 1.35, 0);
-        shoulder.rotation.z = side * -0.2;
         const fist = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.55, 0.45), mainMat);
         fist.position.set(side * 0.85, 0.85, 0.25);
         g.add(shoulder, fist);
       });
     } else if (isSnake) {
-      // Изогнутая шея-пружина и капюшон змеи
       const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0.6, -0.1),
-        new THREE.Vector3(0, 1.1, -0.35),
-        new THREE.Vector3(0, 1.65, 0.15),
-        new THREE.Vector3(0, 1.85, 0.55)
+        new THREE.Vector3(0, 0.6, -0.1), new THREE.Vector3(0, 1.1, -0.35),
+        new THREE.Vector3(0, 1.65, 0.15), new THREE.Vector3(0, 1.85, 0.55)
       ]);
-      const bodyTube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.26, 16), mainMat);
-      g.add(bodyTube);
-
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.26, 16), mainMat));
       const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.25, 0.65, 16), accentMat);
       hood.scale.set(1.2, 1, 0.25);
-      hood.rotation.x = 0.4;
       hood.position.set(0, 1.65, 0.2);
       g.add(hood);
     } else if (isWinged) {
-      // Изящный корпус и двойные/резные крылья
       const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.38, 0.9, 16), mainMat);
-      torso.position.y = 1.05; g.add(torso);
-
+      torso.position.y = 1.05;
       const head = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.6, 8), accentMat);
-      head.rotation.x = Math.PI / 2.2; head.position.set(0, 1.6, 0.25); g.add(head);
-
+      head.rotation.x = Math.PI / 2.2; head.position.set(0, 1.6, 0.25);
+      g.add(torso, head);
       [-1, 1].forEach(side => {
-        const topWing = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.6), mainMat);
-        topWing.position.set(side * 0.95, 1.45, -0.1);
-        topWing.rotation.z = side * 0.45;
-        g.add(topWing);
-
-        if (id === 'butterfly' || id === 'angel') {
-          const lowWing = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 0.45), accentMat);
-          lowWing.position.set(side * 0.75, 1.05, -0.12);
-          lowWing.rotation.z = side * -0.25;
-          g.add(lowWing);
-        }
+        const w = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.6), mainMat);
+        w.position.set(side * 0.95, 1.45, -0.1);
+        w.rotation.z = side * 0.45;
+        g.add(w);
       });
     } else {
-      // Гуманоидные/демонические (Огненный маг, Чёрт, Медуза)
       const torso = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.1, 16), mainMat);
-      torso.position.y = 1.1; g.add(torso);
-
+      torso.position.y = 1.1;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), accentMat);
-      head.position.set(0, 1.72, 0.1); g.add(head);
-
-      // Рога или змеи на голове
+      head.position.set(0, 1.72, 0.1);
+      g.add(torso, head);
       [-1, 1].forEach(side => {
         const horn = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.45, 8), glowMat);
         horn.position.set(side * 0.24, 1.98, 0.1);
-        horn.rotation.z = side * -0.35;
         const arm = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.16, 0.25), mainMat);
         arm.position.set(side * 0.65, 1.3, 0.1);
-        arm.rotation.z = side * 0.3;
         g.add(horn, arm);
       });
     }
 
-    // Светящееся ядро в груди у всех
     const core = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), glowMat);
     core.position.set(0, 1.25, 0.36);
     g.add(core);
-
     return g;
   }
-
-    function createSpiritMesh(bakuData) {
+  function createSpiritMesh(bakuData) {
     const id = bakuData.id;
     const cfg = ATTRIBUTES[bakuData.attr];
     const g = new THREE.Group();
@@ -443,116 +378,62 @@ function initGame() {
     });
     const eMat = new THREE.MeshBasicMaterial({ color: cfg.glow, transparent: true, opacity: 0.88 });
 
-    // Энергетический вихрь под духом
     const aura = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.09, 24, 64), eMat);
-    aura.rotation.x = Math.PI / 2; aura.position.y = 0.12; g.add(aura);
+    aura.rotation.x = Math.PI / 2; aura.position.y = 0.12;
+    g.add(aura);
 
     const isGolem = id.includes('golem') || id === 'snowman';
     const isSnake = id.includes('snake') || id === 'earth_worm';
     const isWinged = id === 'butterfly' || id === 'raven' || id === 'angel';
 
     if (isGolem) {
-      // Исполинский голем / Снеговик
       const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2, 2), sMat);
-      torso.scale.set(1.15, 1.3, 0.9);
-      torso.position.y = 2.4; g.add(torso);
-
+      torso.scale.set(1.15, 1.3, 0.9); torso.position.y = 2.4;
       const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 2), eMat);
-      head.position.set(0, 4.1, 0.25); g.add(head);
-
-      // Огромные парящие кулаки и кристаллы на плечах
+      head.position.set(0, 4.1, 0.25);
+      g.add(torso, head);
       [-1, 1].forEach(side => {
-        const shoulder = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 1), eMat);
-        shoulder.position.set(side * 1.65, 3.3, 0);
+        const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 1), eMat);
+        sh.position.set(side * 1.65, 3.3, 0);
         const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 1), sMat);
         fist.position.set(side * 1.9, 1.6, 0.6);
-        g.add(shoulder, fist);
+        g.add(sh, fist);
       });
     } else if (isSnake) {
-      // Гигантский змей / червь, обвивающий пространство
       const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.9, 0.4, -0.8),
-        new THREE.Vector3(1.1, 1.5, -0.3),
-        new THREE.Vector3(-0.8, 2.7, 0.2),
-        new THREE.Vector3(0.4, 3.8, 0.5),
+        new THREE.Vector3(-0.9, 0.4, -0.8), new THREE.Vector3(1.1, 1.5, -0.3),
+        new THREE.Vector3(-0.8, 2.7, 0.2), new THREE.Vector3(0.4, 3.8, 0.5),
         new THREE.Vector3(0, 4.5, 1.2)
       ]);
-      const snakeBody = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.52, 24), sMat);
-      g.add(snakeBody);
-
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.52, 24), sMat));
       const head = new THREE.Mesh(new THREE.ConeGeometry(0.68, 1.4, 24), eMat);
-      head.rotation.x = Math.PI / 2.1;
-      head.position.set(0, 4.5, 1.5);
+      head.rotation.x = Math.PI / 2.1; head.position.set(0, 4.5, 1.5);
       g.add(head);
-
-      // Энергетический капюшон для змей
-      if (id !== 'earth_worm') {
-        const hood = new THREE.Mesh(new THREE.SphereGeometry(1.35, 32, 24), eMat);
-        hood.scale.set(1.2, 1.3, 0.15);
-        hood.position.set(0, 4.0, 0.65);
-        hood.rotation.x = 0.25;
-        g.add(hood);
-      }
     } else if (isWinged) {
-      // Величественный крылатый дух (Ворон, Бабочка, Ангел)
       const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 2.0, 32), sMat);
-      torso.position.y = 2.3; g.add(torso);
-
+      torso.position.y = 2.3;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 24), eMat);
-      head.position.set(0, 3.7, 0.2); g.add(head);
-
-      // Нимб для Ангела
-      if (id === 'angel') {
-        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.06, 16, 48), eMat);
-        halo.rotation.x = Math.PI / 2;
-        halo.position.set(0, 4.45, 0.15);
-        g.add(halo);
-      }
-
-      // Огромные составные крылья
+      head.position.set(0, 3.7, 0.2);
+      g.add(torso, head);
       [-1, 1].forEach(side => {
         const topWing = new THREE.Mesh(new THREE.SphereGeometry(1.8, 32, 24), eMat);
         topWing.scale.set(1.4, 0.7, 0.08);
         topWing.position.set(side * 2.2, 3.3, -0.3);
         topWing.rotation.z = side * 0.35;
         g.add(topWing);
-
-        if (id === 'butterfly' || id === 'angel') {
-          const botWing = new THREE.Mesh(new THREE.SphereGeometry(1.3, 24, 24), sMat);
-          botWing.scale.set(1.2, 0.7, 0.08);
-          botWing.position.set(side * 1.7, 1.9, -0.35);
-          botWing.rotation.z = side * -0.3;
-          g.add(botWing);
-        }
       });
     } else {
-      // Маг, Чёрт, Медуза (гуманоиды с аурой и деталями)
       const robe = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.6, 32), sMat);
-      robe.position.y = 1.8; g.add(robe);
-
+      robe.position.y = 1.8;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 24), eMat);
-      head.position.set(0, 3.5, 0.15); g.add(head);
-
-      if (id === 'medusa') {
-        // 7 извивающихся змей вместо волос
-        for (let i = 0; i < 7; i++) {
-          const angle = (i / 6 - 0.5) * Math.PI * 0.85;
-          const sCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(Math.sin(angle)*0.3, 3.7, 0),
-            new THREE.Vector3(Math.sin(angle)*1.1, 4.4, -0.2),
-            new THREE.Vector3(Math.sin(angle)*1.4, 4.8, 0.4)
-          ]);
-          g.add(new THREE.Mesh(new THREE.TubeGeometry(sCurve, 16, 0.09, 12), eMat));
-        }
-      } else {
-        // Изогнутые рога для Чёрта и корона пламени для Огненного мага
-        [-1, 1].forEach(side => {
-          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.1, 16), eMat);
-          horn.position.set(side * 0.45, 4.1, 0.15);
-          horn.rotation.z = side * -0.45;
-          g.add(horn);
-        });
-      }
+      head.position.set(0, 3.5, 0.15);
+      g.add(robe, head);
+      [-1, 1].forEach(side => {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.1, 16), eMat);
+        horn.position.set(side * 0.45, 4.1, 0.15);
+        horn.rotation.z = side * -0.45;
+        g.add(horn);
+      });
     }
 
     g.userData = { isSpirit: true, ownerId: bakuData.id };
@@ -567,15 +448,13 @@ function initGame() {
   const enemyGateHand = drawGateDeck();
 
   let playerScore = 0, enemyScore = 0, selectedBakuIndex = 0, isBusy = false;
-  let inBattlePause = false;
-  let activeBattleCard = null;
+  let inBattlePause = false, activeBattleCard = null;
   const btnEndTurn = document.getElementById('btn-end-turn');
-
   const gateCards = [null, null];
   const CARD_POSITIONS = [new THREE.Vector3(-4.6, 0.06, 0), new THREE.Vector3(4.6, 0.06, 0)];
 
   function spawnGateCard(slotIndex) {
-    if (gateCards.at(slotIndex)) scene.remove(gateCards.at(slotIndex).mesh);
+    if (gateCards[slotIndex]) scene.remove(gateCards[slotIndex].mesh);
     const owner = slotIndex === 0 ? 'player' : 'enemy';
     const hand = owner === 'player' ? playerGateHand : enemyGateHand;
     const template = hand.length
@@ -593,7 +472,7 @@ function initGame() {
       sMat, sMat
     ];
     const mesh = new THREE.Mesh(geo, mats);
-    mesh.position.copy(CARD_POSITIONS.at(slotIndex));
+    mesh.position.copy(CARD_POSITIONS[slotIndex]);
     scene.add(mesh);
     gateCards[slotIndex] = {
       slotIndex, owner, data: template, mesh,
@@ -603,8 +482,6 @@ function initGame() {
 
   spawnGateCard(0);
   spawnGateCard(1);
-
-  const deckBar = document.getElementById('deck-bar');
   function renderDeck() {
     const bar = document.getElementById('deck-bar');
     if (!bar) return;
@@ -639,6 +516,13 @@ function initGame() {
     });
   }
 
+  renderDeck();
+  setTimeout(renderDeck, 100);
+
+  const setStatus = t => { document.getElementById('status-text').textContent = t; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  setStatus('Ваш ход: выберите бакугана и кликните на карту ворот');
+
   function useButterflyFly(baku, fromCard, toCard) {
     if (!toCard || toCard.playerFighters.length > 0) {
       setStatus('На соседней карте уже есть ваш бакуган!');
@@ -659,7 +543,6 @@ function initGame() {
       fighter.openedMesh = null;
     }
 
-    // Удаляем духа Бабочки со сцены напрямую
     for (let i = scene.children.length - 1; i >= 0; i--) {
       const obj = scene.children[i];
       if (obj.userData && obj.userData.isSpirit && obj.userData.ownerId === baku.id) {
@@ -687,10 +570,6 @@ function initGame() {
     renderDeck();
   }
 
-  if (toCard.playerFighters.length && toCard.enemyFighters.length) await resolveBattle(toCard);{
-    isBusy = false;
-    renderDeck();
-  }
   function throwBakuganToCard(bakuData, owner, cardObj, extraIndex = 0) {
     return new Promise(resolve => {
       const sphere = createSphereMesh(bakuData.attr);
@@ -708,6 +587,7 @@ function initGame() {
         sphere.position.lerpVectors(startPos, targetPos, ease);
         sphere.position.y += Math.sin(t * Math.PI) * 2.6;
         sphere.rotation.x += 0.25;
+        sphere.rotation.z += 0.12;
         if (t < 1) requestAnimationFrame(step);
         else {
           scene.remove(sphere);
@@ -737,7 +617,6 @@ function initGame() {
       requestAnimationFrame(step);
     });
   }
-
   function applyBakuganTraits(pList, eList) {
     pList.forEach(p => {
       const eAttrs = eList.map(e => e.data.attr);
@@ -746,8 +625,8 @@ function initGame() {
       if (p.data.id === 'ice_golem' && eAttrs.includes('Pyrus')) p.currentG -= 50;
       if (p.data.id === 'fire_mage' && !p.data.usedAbility && eList.length) {
         p.data.usedAbility = true;
-        eList.at(0).data.baseG = Math.max(0, eList.at(0).data.baseG - 100);
-        eList.at(0).currentG = Math.max(0, eList.at(0).currentG - 100);
+        eList[0].data.baseG = Math.max(0, eList[0].data.baseG - 100);
+        eList[0].currentG = Math.max(0, eList[0].currentG - 100);
       }
     });
     eList.forEach(e => {
@@ -757,8 +636,8 @@ function initGame() {
       if (e.data.id === 'ice_golem' && pAttrs.includes('Pyrus')) e.currentG -= 50;
       if (e.data.id === 'fire_mage' && !e.data.usedAbility && pList.length) {
         e.data.usedAbility = true;
-        pList.at(0).data.baseG = Math.max(0, pList.at(0).data.baseG - 100);
-        pList.at(0).currentG = Math.max(0, pList.at(0).currentG - 100);
+        pList[0].data.baseG = Math.max(0, pList[0].data.baseG - 100);
+        pList[0].currentG = Math.max(0, pList[0].currentG - 100);
       }
     });
   }
@@ -774,17 +653,17 @@ function initGame() {
     banner.classList.add('active');
 
     if (cardObj.data.special === 'magnet') {
-      const other = gateCards.at(cardObj.slotIndex === 0 ? 1 : 0);
+      const other = gateCards[cardObj.slotIndex === 0 ? 1 : 0];
       if (other) {
         while (other.playerFighters.length) cardObj.playerFighters.push(other.playerFighters.pop());
         while (other.enemyFighters.length) cardObj.enemyFighters.push(other.enemyFighters.pop());
       }
     } else if (cardObj.data.special === 'quake') {
       const otherIdx = cardObj.slotIndex === 0 ? 1 : 0;
-      const other = gateCards.at(otherIdx);
+      const other = gateCards[otherIdx];
       if (other) {
-        other.playerFighters.forEach(f => scene.remove(f.openedMesh));
-        other.enemyFighters.forEach(f => scene.remove(f.openedMesh));
+        other.playerFighters.forEach(f => { if (f.openedMesh) scene.remove(f.openedMesh); });
+        other.enemyFighters.forEach(f => { if (f.openedMesh) scene.remove(f.openedMesh); });
         if (other.owner === 'player') playerGateHand.push(other.data);
         else enemyGateHand.push(other.data);
         spawnGateCard(otherIdx);
@@ -795,19 +674,19 @@ function initGame() {
       if (pFree) await throwBakuganToCard(pFree, 'player', cardObj, 1);
       if (eFree) await throwBakuganToCard(eFree, 'enemy', cardObj, 1);
     }
+
     const pList = cardObj.playerFighters;
     const eList = cardObj.enemyFighters;
 
     pList.forEach((p, i) => {
-      scene.remove(p.openedMesh);
+      if (p.openedMesh) { scene.remove(p.openedMesh); p.openedMesh = null; }
       p.spiritMesh = createSpiritMesh(p.data);
-      p.spiritMesh.userData = { isSpirit: true, ownerId: p.data.id };
       p.spiritMesh.position.set(cardObj.mesh.position.x + (i * 1.8 - (pList.length - 1) * 0.9), 0.1, cardObj.mesh.position.z + 2.2);
       p.spiritMesh.rotation.y = Math.PI;
       scene.add(p.spiritMesh);
     });
     eList.forEach((e, i) => {
-      scene.remove(e.openedMesh);
+      if (e.openedMesh) { scene.remove(e.openedMesh); e.openedMesh = null; }
       e.spiritMesh = createSpiritMesh(e.data);
       e.spiritMesh.position.set(cardObj.mesh.position.x + (i * 1.8 - (eList.length - 1) * 0.9), 0.1, cardObj.mesh.position.z - 2.2);
       scene.add(e.spiritMesh);
@@ -817,28 +696,31 @@ function initGame() {
     const overlay = document.getElementById('battle-overlay');
     document.getElementById('p-b-name').textContent = pList.map(f => f.data.name).join(' + ');
     document.getElementById('p-b-attr').textContent = pList.map(f => ATTRIBUTES[f.data.attr].name).join(' / ');
-    if (pList.length) document.getElementById('p-b-attr').style.color = ATTRIBUTES[pList.at(0).data.attr].hex;
+    if (pList.length) document.getElementById('p-b-attr').style.color = ATTRIBUTES[pList[0].data.attr].hex;
     document.getElementById('p-b-g').textContent = sumG(pList) + 'G';
 
     document.getElementById('e-b-name').textContent = eList.map(f => f.data.name).join(' + ');
     document.getElementById('e-b-attr').textContent = eList.map(f => ATTRIBUTES[f.data.attr].name).join(' / ');
-    document.getElementById('e-b-attr').style.color = ATTRIBUTES[eList.at(0).data.attr].hex;
+    if (eList.length) document.getElementById('e-b-attr').style.color = ATTRIBUTES[eList[0].data.attr].hex;
     document.getElementById('e-b-g').textContent = sumG(eList) + 'G';
     overlay.classList.add('active');
 
-    await wait(1100);
+    await wait(900);
     applyBakuganTraits(pList, eList);
     cardObj.data.apply(pList, eList);
-    const pTotal = sumG(pList);
-    const eTotal = sumG(eList);
-    document.getElementById('p-b-g').textContent = pTotal + 'G';
-    document.getElementById('e-b-g').textContent = eTotal + 'G';
-        // Ставим битву на паузу и ждём нажатия кнопки «Закончить ход»
+    document.getElementById('p-b-g').textContent = sumG(pList) + 'G';
+    document.getElementById('e-b-g').textContent = sumG(eList) + 'G';
+
     inBattlePause = true;
     activeBattleCard = cardObj;
     btnEndTurn.style.display = 'block';
     renderDeck();
-    setStatus('Пауза боя: примените способности или нажмите «Закончить ход»');
+
+    const hasFly = pList.some(f => f.data.id === 'butterfly' && !f.data.usedAbility);
+    setStatus(hasFly
+      ? 'Пауза боя: кликните на другую карту для перелёта Бабочки или нажмите «Закончить ход»'
+      : 'Пауза боя: примените способности или нажмите «Закончить ход»'
+    );
 
     await new Promise(resolve => {
       btnEndTurn.onclick = () => {
@@ -849,17 +731,20 @@ function initGame() {
         resolve();
       };
     });
-
+    const finalP = cardObj.playerFighters;
+    const finalE = cardObj.enemyFighters;
+    const pTotal = sumG(finalP);
+    const eTotal = sumG(finalE);
 
     if (pTotal >= eTotal) {
       playerScore++;
       document.getElementById('player-score').textContent = playerScore;
-      eList.forEach(e => { e.data.defeated = true; });
+      finalE.forEach(e => { e.data.defeated = true; });
       setStatus(`Победа в раунде! (${pTotal}G против ${eTotal}G)`);
     } else {
       enemyScore++;
       document.getElementById('enemy-score').textContent = enemyScore;
-      pList.forEach(p => { p.data.defeated = true; });
+      finalP.forEach(p => { p.data.defeated = true; });
       setStatus(`Поражение в раунде! (${eTotal}G против ${pTotal}G)`);
     }
 
@@ -868,17 +753,15 @@ function initGame() {
     banner.classList.remove('active');
     overlay.classList.remove('active');
 
-    // 1. Удаляем всех духов и фигурки, привязанных к этой карте
-    cardObj.playerFighters.forEach(p => {
+    finalP.forEach(p => {
       if (p.spiritMesh) scene.remove(p.spiritMesh);
       if (p.openedMesh) scene.remove(p.openedMesh);
     });
-    cardObj.enemyFighters.forEach(e => {
+    finalE.forEach(e => {
       if (e.spiritMesh) scene.remove(e.spiritMesh);
       if (e.openedMesh) scene.remove(e.openedMesh);
     });
 
-    // 2. Железная зачистка сцены от любых оставшихся духов (чтобы не оставалось «призраков»)
     for (let i = scene.children.length - 1; i >= 0; i--) {
       const obj = scene.children[i];
       if (obj.userData && obj.userData.isSpirit) {
@@ -886,7 +769,6 @@ function initGame() {
       }
     }
 
-    // 3. Полностью очищаем списки бойцов на отыгранной карте
     cardObj.playerFighters = [];
     cardObj.enemyFighters = [];
     scene.remove(cardObj.mesh);
@@ -929,7 +811,7 @@ function initGame() {
 
     const hits = raycaster.intersectObjects(gateCards.filter(Boolean).map(c => c.mesh));
     if (hits.length > 0) {
-      const hovered = gateCards.find(c => c && c.mesh === hits.at(0).object);
+      const hovered = gateCards.find(c => c && c.mesh === hits[0].object);
       if (hovered && hovered.owner === 'player') {
         hoverTip.innerHTML = `<div style="font-size:11px;color:#38bdf8;font-weight:700;">ВАША КАРТА ВОРОТ</div>
           <div style="font-size:15px;font-weight:800;color:#fff;margin:2px 0;">${hovered.data.title}</div>
@@ -943,7 +825,10 @@ function initGame() {
     hoverTip.style.display = 'none';
   });
 
-  renderer.domElement.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
+  renderer.domElement.addEventListener('pointerdown', e => {
+    downPos = { x: e.clientX, y: e.clientY };
+  });
+
   renderer.domElement.addEventListener('pointerup', async e => {
     if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
 
@@ -953,10 +838,9 @@ function initGame() {
 
     const hits = raycaster.intersectObjects(gateCards.filter(Boolean).map(c => c.mesh));
     if (hits.length === 0) return;
-    const hitCard = gateCards.find(c => c && c.mesh === hits.at(0).object);
+    const hitCard = gateCards.find(c => c && c.mesh === hits[0].object);
     if (!hitCard) return;
 
-    // Если сейчас пауза боя — проверяем, можно ли перелететь Бабочкой на кликнутую карту
     if (inBattlePause && activeBattleCard) {
       if (hitCard.slotIndex !== activeBattleCard.slotIndex) {
         const butterflyFighter = activeBattleCard.playerFighters.find(
@@ -976,7 +860,7 @@ function initGame() {
       return;
     }
 
-    const chosen = PLAYER_DECK.at(selectedBakuIndex);
+    const chosen = PLAYER_DECK[selectedBakuIndex];
     if (!chosen || chosen.defeated || gateCards.some(c => c && c.playerFighters.some(f => f.data.id === chosen.id))) {
       setStatus('Выберите доступного бакугана внизу!');
       return;
