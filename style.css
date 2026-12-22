@@ -149,3 +149,23 @@ body { background: #070913; color: #f1f5f9; font-family: 'Segoe UI', Arial, sans
   letter-spacing: 1.5px; text-transform: uppercase; text-shadow: 0 2px 8px rgba(0,0,0,0.9);
   transform: rotate(-10deg); pointer-events: none;
 }
+.btn-end-turn {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 25;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  border: 2px solid #fef08a;
+  padding: 14px 26px;
+  font-size: 16px;
+  font-weight: 900;
+  border-radius: 14px;
+  cursor: pointer;
+  box-shadow: 0 0 25px rgba(245, 158, 11, 0.55);
+  transition: transform 0.15s ease;
+}
+.btn-end-turn:hover {
+  transform: scale(1.05);
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+}
