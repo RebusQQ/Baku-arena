@@ -327,69 +327,236 @@ function initGame() {
   }
 
 
-  function createOpenedBakuganMesh(attrKey) {
+    function createOpenedBakuganMesh(bakuData) {
+    const attrKey = bakuData.attr;
+    const id = bakuData.id;
     const cfg = ATTRIBUTES[attrKey];
     const g = new THREE.Group();
-    const bMat = new THREE.MeshStandardMaterial({ color: cfg.color, metalness: 0.55 });
-    const tMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.8 });
+
+    const mainMat = new THREE.MeshStandardMaterial({ color: cfg.color, metalness: 0.45, roughness: 0.25 });
+    const accentColor = (attrKey === 'Pyrus' || attrKey === 'Darkus') ? 0xfacc15 : 0xe2e8f0;
+    const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, metalness: 0.85, roughness: 0.2 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: cfg.glow });
+
+    // 1. Нижнее основание (раскрытые нижние створки сферы)
     const base = new THREE.Mesh(
-      new THREE.SphereGeometry(0.75, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), bMat
+      new THREE.SphereGeometry(0.75, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mainMat
     );
-    base.position.y = 0.75; g.add(base);
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.85, 0.65), bMat);
-    torso.position.y = 1.05; g.add(torso);
-    const head = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.65, 6), tMat);
-    head.rotation.x = Math.PI / 2.4; head.position.set(0, 1.55, 0.25); g.add(head);
-    const wGeo = new THREE.BoxGeometry(1.1, 0.14, 0.55);
-    const lW = new THREE.Mesh(wGeo, bMat); lW.position.set(-0.85, 1.25, -0.05); lW.rotation.z = 0.45;
-    const rW = new THREE.Mesh(wGeo, bMat); rW.position.set(0.85, 1.25, -0.05); rW.rotation.z = -0.45;
-    g.add(lW, rW);
+    base.position.y = 0.75;
+    g.add(base);
+
+    // Определяем тип тела по ID бакугана
+    const isGolem = id.includes('golem') || id === 'snowman';
+    const isSnake = id.includes('snake') || id === 'earth_worm';
+    const isWinged = id === 'butterfly' || id === 'raven' || id === 'angel';
+
+    if (isGolem) {
+      // Массивный торс, широкие наплечники и тяжелые руки
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.9, 0.75), mainMat);
+      torso.position.y = 1.05; g.add(torso);
+      
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), accentMat);
+      head.position.set(0, 1.65, 0.15); g.add(head);
+
+      [-1, 1].forEach(side => {
+        const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.65, 0.6), accentMat);
+        shoulder.position.set(side * 0.72, 1.35, 0);
+        shoulder.rotation.z = side * -0.2;
+        const fist = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.55, 0.45), mainMat);
+        fist.position.set(side * 0.85, 0.85, 0.25);
+        g.add(shoulder, fist);
+      });
+    } else if (isSnake) {
+      // Изогнутая шея-пружина и капюшон змеи
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.6, -0.1),
+        new THREE.Vector3(0, 1.1, -0.35),
+        new THREE.Vector3(0, 1.65, 0.15),
+        new THREE.Vector3(0, 1.85, 0.55)
+      ]);
+      const bodyTube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.26, 16), mainMat);
+      g.add(bodyTube);
+
+      const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.25, 0.65, 16), accentMat);
+      hood.scale.set(1.2, 1, 0.25);
+      hood.rotation.x = 0.4;
+      hood.position.set(0, 1.65, 0.2);
+      g.add(hood);
+    } else if (isWinged) {
+      // Изящный корпус и двойные/резные крылья
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.38, 0.9, 16), mainMat);
+      torso.position.y = 1.05; g.add(torso);
+
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.6, 8), accentMat);
+      head.rotation.x = Math.PI / 2.2; head.position.set(0, 1.6, 0.25); g.add(head);
+
+      [-1, 1].forEach(side => {
+        const topWing = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.6), mainMat);
+        topWing.position.set(side * 0.95, 1.45, -0.1);
+        topWing.rotation.z = side * 0.45;
+        g.add(topWing);
+
+        if (id === 'butterfly' || id === 'angel') {
+          const lowWing = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 0.45), accentMat);
+          lowWing.position.set(side * 0.75, 1.05, -0.12);
+          lowWing.rotation.z = side * -0.25;
+          g.add(lowWing);
+        }
+      });
+    } else {
+      // Гуманоидные/демонические (Огненный маг, Чёрт, Медуза)
+      const torso = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.1, 16), mainMat);
+      torso.position.y = 1.1; g.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), accentMat);
+      head.position.set(0, 1.72, 0.1); g.add(head);
+
+      // Рога или змеи на голове
+      [-1, 1].forEach(side => {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.45, 8), glowMat);
+        horn.position.set(side * 0.24, 1.98, 0.1);
+        horn.rotation.z = side * -0.35;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.16, 0.25), mainMat);
+        arm.position.set(side * 0.65, 1.3, 0.1);
+        arm.rotation.z = side * 0.3;
+        g.add(horn, arm);
+      });
+    }
+
+    // Светящееся ядро в груди у всех
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), glowMat);
+    core.position.set(0, 1.25, 0.36);
+    g.add(core);
+
     return g;
   }
 
-  function createSpiritMesh(bakuData) {
+    function createSpiritMesh(bakuData) {
+    const id = bakuData.id;
     const cfg = ATTRIBUTES[bakuData.attr];
     const g = new THREE.Group();
+
     const sMat = new THREE.MeshPhysicalMaterial({
       color: cfg.color, emissive: cfg.color, emissiveIntensity: 0.45,
       roughness: 0.15, transparent: true, opacity: 0.92
     });
-    const eMat = new THREE.MeshBasicMaterial({ color: cfg.glow, transparent: true, opacity: 0.85 });
-    const aura = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.08, 24, 64), eMat);
+    const eMat = new THREE.MeshBasicMaterial({ color: cfg.glow, transparent: true, opacity: 0.88 });
+
+    // Энергетический вихрь под духом
+    const aura = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.09, 24, 64), eMat);
     aura.rotation.x = Math.PI / 2; aura.position.y = 0.12; g.add(aura);
 
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.8, 32), sMat);
-    torso.position.y = 2.1; g.add(torso);
+    const isGolem = id.includes('golem') || id === 'snowman';
+    const isSnake = id.includes('snake') || id === 'earth_worm';
+    const isWinged = id === 'butterfly' || id === 'raven' || id === 'angel';
 
-    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 3), eMat);
-    core.position.set(0, 2.35, 0.52); g.add(core);
+    if (isGolem) {
+      // Исполинский голем / Снеговик
+      const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2, 2), sMat);
+      torso.scale.set(1.15, 1.3, 0.9);
+      torso.position.y = 2.4; g.add(torso);
 
-    const neckCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 2.8, 0),
-      new THREE.Vector3(0, 3.6, 0.35),
-      new THREE.Vector3(0, 4.1, 0.95)
-    ]);
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 32, 0.26, 20), sMat));
-    const head = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.95, 24), eMat);
-    head.rotation.x = Math.PI / 2.2;
-    head.position.set(0, 4.1, 1.15);
-    g.add(head);
+      const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 2), eMat);
+      head.position.set(0, 4.1, 0.25); g.add(head);
 
-    [-1, 1].forEach(side => {
-      const wCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(side * 0.4, 2.6, -0.2),
-        new THREE.Vector3(side * 1.8, 3.7, -0.5),
-        new THREE.Vector3(side * 3.1, 3.1, -0.2),
-        new THREE.Vector3(side * 2.4, 1.6, 0.1)
+      // Огромные парящие кулаки и кристаллы на плечах
+      [-1, 1].forEach(side => {
+        const shoulder = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 1), eMat);
+        shoulder.position.set(side * 1.65, 3.3, 0);
+        const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 1), sMat);
+        fist.position.set(side * 1.9, 1.6, 0.6);
+        g.add(shoulder, fist);
+      });
+    } else if (isSnake) {
+      // Гигантский змей / червь, обвивающий пространство
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.9, 0.4, -0.8),
+        new THREE.Vector3(1.1, 1.5, -0.3),
+        new THREE.Vector3(-0.8, 2.7, 0.2),
+        new THREE.Vector3(0.4, 3.8, 0.5),
+        new THREE.Vector3(0, 4.5, 1.2)
       ]);
-      const wTube = new THREE.Mesh(new THREE.TubeGeometry(wCurve, 40, 0.2, 20), sMat);
-      const wMem = new THREE.Mesh(new THREE.SphereGeometry(1.35, 32, 24), eMat);
-      wMem.scale.set(1.2, 0.85, 0.08);
-      wMem.position.set(side * 1.85, 2.75, -0.35);
-      wMem.rotation.y = side * -0.25;
-      g.add(wTube, wMem);
-    });
+      const snakeBody = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.52, 24), sMat);
+      g.add(snakeBody);
+
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.68, 1.4, 24), eMat);
+      head.rotation.x = Math.PI / 2.1;
+      head.position.set(0, 4.5, 1.5);
+      g.add(head);
+
+      // Энергетический капюшон для змей
+      if (id !== 'earth_worm') {
+        const hood = new THREE.Mesh(new THREE.SphereGeometry(1.35, 32, 24), eMat);
+        hood.scale.set(1.2, 1.3, 0.15);
+        hood.position.set(0, 4.0, 0.65);
+        hood.rotation.x = 0.25;
+        g.add(hood);
+      }
+    } else if (isWinged) {
+      // Величественный крылатый дух (Ворон, Бабочка, Ангел)
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 2.0, 32), sMat);
+      torso.position.y = 2.3; g.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 24), eMat);
+      head.position.set(0, 3.7, 0.2); g.add(head);
+
+      // Нимб для Ангела
+      if (id === 'angel') {
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.06, 16, 48), eMat);
+        halo.rotation.x = Math.PI / 2;
+        halo.position.set(0, 4.45, 0.15);
+        g.add(halo);
+      }
+
+      // Огромные составные крылья
+      [-1, 1].forEach(side => {
+        const topWing = new THREE.Mesh(new THREE.SphereGeometry(1.8, 32, 24), eMat);
+        topWing.scale.set(1.4, 0.7, 0.08);
+        topWing.position.set(side * 2.2, 3.3, -0.3);
+        topWing.rotation.z = side * 0.35;
+        g.add(topWing);
+
+        if (id === 'butterfly' || id === 'angel') {
+          const botWing = new THREE.Mesh(new THREE.SphereGeometry(1.3, 24, 24), sMat);
+          botWing.scale.set(1.2, 0.7, 0.08);
+          botWing.position.set(side * 1.7, 1.9, -0.35);
+          botWing.rotation.z = side * -0.3;
+          g.add(botWing);
+        }
+      });
+    } else {
+      // Маг, Чёрт, Медуза (гуманоиды с аурой и деталями)
+      const robe = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.6, 32), sMat);
+      robe.position.y = 1.8; g.add(robe);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 24), eMat);
+      head.position.set(0, 3.5, 0.15); g.add(head);
+
+      if (id === 'medusa') {
+        // 7 извивающихся змей вместо волос
+        for (let i = 0; i < 7; i++) {
+          const angle = (i / 6 - 0.5) * Math.PI * 0.85;
+          const sCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(Math.sin(angle)*0.3, 3.7, 0),
+            new THREE.Vector3(Math.sin(angle)*1.1, 4.4, -0.2),
+            new THREE.Vector3(Math.sin(angle)*1.4, 4.8, 0.4)
+          ]);
+          g.add(new THREE.Mesh(new THREE.TubeGeometry(sCurve, 16, 0.09, 12), eMat));
+        }
+      } else {
+        // Изогнутые рога для Чёрта и корона пламени для Огненного мага
+        [-1, 1].forEach(side => {
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.1, 16), eMat);
+          horn.position.set(side * 0.45, 4.1, 0.15);
+          horn.rotation.z = side * -0.45;
+          g.add(horn);
+        });
+      }
+    }
+
     return g;
+  }
+
   }
   function drawGateDeck() {
     const shuffled = [...GATE_CARD_POOL].sort(() => Math.random() - 0.5);
@@ -509,7 +676,7 @@ function initGame() {
         if (t < 1) requestAnimationFrame(step);
         else {
           scene.remove(sphere);
-          const openedMesh = createOpenedBakuganMesh(bakuData.attr);
+          const openedMesh = createOpenedBakuganMesh(bakuData);
           openedMesh.position.set(targetPos.x, 0.08, targetPos.z);
           openedMesh.rotation.y = owner === 'player' ? Math.PI : 0;
           scene.add(openedMesh);
