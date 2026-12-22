@@ -638,17 +638,24 @@ function initGame() {
     });
   }
 
-    function useButterflyFly(baku, fromCard, toCard) {
+  function useButterflyFly(baku, fromCard, toCard) {
     if (!toCard || toCard.playerFighters.length > 0) {
       setStatus('На соседней карте уже есть ваш бакуган!');
       return;
     }
     baku.usedAbility = true;
-    const idx = fromCard.playerFighters.findIndex(f => f.data.id === baku.id);
-    const fighter = fromCard.playerFighters.splice(idx, 1).at(0);
 
+    // 1. Забираем Бабочку из текущей битвы
+    const idx = fromCard.playerFighters.findIndex(f => f.data.id === baku.id);
+    if (idx === -1) return;
+    const fighter = fromCard.playerFighters.splice(idx, 1)[0];
+
+    // 2. Жёстко удаляем со сцены и её духа, и старую фигурку
     if (fighter.spiritMesh) {
       scene.remove(fighter.spiritMesh);
+      fighter.spiritMesh.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+      });
       fighter.spiritMesh = null;
     }
     if (fighter.openedMesh) {
@@ -656,6 +663,7 @@ function initGame() {
       fighter.openedMesh = null;
     }
 
+    // 3. Ставим новую раскрытую фигурку на соседнюю карту ворот
     const newOpened = createOpenedBakuganMesh(baku);
     newOpened.position.set(toCard.mesh.position.x, 0.08, toCard.mesh.position.z + 1.85);
     newOpened.rotation.y = Math.PI;
@@ -663,11 +671,12 @@ function initGame() {
     fighter.openedMesh = newOpened;
     toCard.playerFighters.push(fighter);
 
+    // 4. Обновляем плашку силы G в текущей битве
     if (inBattlePause && activeBattleCard) {
       const sumG = list => list.reduce((acc, f) => acc + f.currentG, 0);
       const pList = activeBattleCard.playerFighters;
       document.getElementById('p-b-name').textContent = pList.length ? pList.map(f => f.data.name).join(' + ') : 'Нет бойцов';
-      if (pList.length) document.getElementById('p-b-attr').style.color = ATTRIBUTES[pList.at(0).data.attr].hex;
+      if (pList.length) document.getElementById('p-b-attr').style.color = ATTRIBUTES[pList[0].data.attr].hex;
       document.getElementById('p-b-g').textContent = sumG(pList) + 'G';
     }
 
@@ -875,8 +884,8 @@ function initGame() {
     await wait(1400);
     banner.classList.remove('active');
     overlay.classList.remove('active');
-    pList.forEach(p => scene.remove(p.spiritMesh));
-    eList.forEach(e => scene.remove(e.spiritMesh));
+    pList.forEach(p => { if (p.spiritMesh) scene.remove(p.spiritMesh); p.spiritMesh = null; });
+    eList.forEach(e => { if (e.spiritMesh) scene.remove(e.spiritMesh); e.spiritMesh = null; });
     scene.remove(cardObj.mesh);
 
     const playerAlive = PLAYER_DECK.some(b => !b.defeated);
