@@ -733,6 +733,46 @@ function initGame() {
     });
     const finalP = cardObj.playerFighters;
     const finalE = cardObj.enemyFighters;
+
+    // Если после перелёта Бабочки у игрока на этой карте не осталось бойцов — бой отменяется
+    if (finalP.length === 0 && finalE.length > 0) {
+      setStatus('Бой прерван! Бакуган соперника остаётся на карте ворот.');
+      await wait(1100);
+      banner.classList.remove('active');
+      overlay.classList.remove('active');
+
+      // Закрываем карту ворот обратно (переворачиваем рубашкой вверх)
+      cardObj.mesh.rotation.z = 0;
+      cardObj.mesh.position.y = 0.06;
+
+      // Убираем духа соперника и возвращаем ему форму раскрытого бакугана на карте
+      finalE.forEach((e, i) => {
+        if (e.spiritMesh) {
+          scene.remove(e.spiritMesh);
+          e.spiritMesh = null;
+        }
+        if (e.openedMesh) {
+          scene.remove(e.openedMesh);
+        }
+        const toy = createOpenedBakuganMesh(e.data);
+        const offsetX = i === 0 ? 0 : (i === 1 ? 1.55 : -1.55);
+        toy.position.set(cardObj.mesh.position.x + offsetX, 0.08, cardObj.mesh.position.z - 1.85);
+        toy.rotation.y = 0;
+        scene.add(toy);
+        e.openedMesh = toy;
+      });
+
+      renderDeck();
+      // Если на соседней карте, куда улетела Бабочка, уже стоит враг — сразу запускаем бой там
+      const otherCard = gateCards[cardObj.slotIndex === 0 ? 1 : 0];
+      if (otherCard && otherCard.playerFighters.length > 0 && otherCard.enemyFighters.length > 0) {
+        await wait(600);
+        await resolveBattle(otherCard);
+      }
+      return;
+
+    }
+
     const pTotal = sumG(finalP);
     const eTotal = sumG(finalE);
 
@@ -784,6 +824,14 @@ function initGame() {
       return;
     }
     spawnGateCard(cardObj.slotIndex);
+    // Если на соседней карте, куда улетела Бабочка, уже стоит враг — сразу запускаем бой там
+    const otherCard = gateCards[cardObj.slotIndex === 0 ? 1 : 0];
+    if (otherCard && otherCard.playerFighters.length > 0 && otherCard.enemyFighters.length > 0) {
+      await wait(600);
+      await resolveBattle(otherCard);
+    }
+    return;
+
   }
 
   async function enemyTurn() {
