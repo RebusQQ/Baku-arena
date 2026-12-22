@@ -565,6 +565,10 @@ function initGame() {
   const enemyGateHand = drawGateDeck();
 
   let playerScore = 0, enemyScore = 0, selectedBakuIndex = 0, isBusy = false;
+  let inBattlePause = false;
+  let activeBattleCard = null;
+  const btnEndTurn = document.getElementById('btn-end-turn');
+
   const gateCards = [null, null];
   const CARD_POSITIONS = [new THREE.Vector3(-4.6, 0.06, 0), new THREE.Vector3(4.6, 0.06, 0)];
 
@@ -605,7 +609,8 @@ function initGame() {
       const attr = ATTRIBUTES[baku.attr];
       const cardOn = gateCards.find(c => c && c.playerFighters.some(f => f.data.id === baku.id));
       const isDefeated = baku.defeated;
-      const canFly = baku.id === 'butterfly' && !baku.usedAbility && cardOn && !isBusy && !isDefeated;
+      // Перелёт Бабочки доступен во время паузы в бою (или в свой ход)
+      const canFly = baku.id === 'butterfly' && !baku.usedAbility && cardOn && !isDefeated && (inBattlePause || !isBusy);
 
       const div = document.createElement('div');
       div.className = 'baku-slot' +
@@ -631,7 +636,49 @@ function initGame() {
       deckBar.appendChild(div);
     });
   }
-  renderDeck();
+
+  async function useButterflyFly(baku, fromCard) {
+    const otherSlot = fromCard.slotIndex === 0 ? 1 : 0;
+    const toCard = gateCards.at(otherSlot);
+    if (!toCard || toCard.playerFighters.length > 0) {
+      setStatus('На соседней карте уже есть ваш бакуган!');
+      return;
+    }
+    baku.usedAbility = true;
+    const idx = fromCard.playerFighters.findIndex(f => f.data.id === baku.id);
+    const fighter = fromCard.playerFighters.splice(idx, 1).at(0);
+
+    // Если перелёт выполнен во время паузы боя — убираем духа и возвращаем раскрытую модель на соседнюю карту
+    if (fighter.spiritMesh) {
+      scene.remove(fighter.spiritMesh);
+      fighter.spiritMesh = null;
+    }
+    if (!fighter.openedMesh) {
+      fighter.openedMesh = createOpenedBakuganMesh(baku);
+      scene.add(fighter.openedMesh);
+    }
+    fighter.openedMesh.position.set(toCard.mesh.position.x, 0.08, toCard.mesh.position.z + 1.85);
+    fighter.openedMesh.rotation.y = Math.PI;
+    toCard.playerFighters.push(fighter);
+
+    // Обновляем плашку силы G в текущем бою, если он идёт
+    if (inBattlePause && activeBattleCard) {
+      const sumG = list => list.reduce((acc, f) => acc + f.currentG, 0);
+      const pList = activeBattleCard.playerFighters;
+      document.getElementById('p-b-name').textContent = pList.length ? pList.map(f => f.data.name).join(' + ') : 'Нет бойцов';
+      document.getElementById('p-b-g').textContent = sumG(pList) + 'G';
+    }
+
+    setStatus('Бабочка перелетела на соседнюю карту ворот!');
+    renderDeck();
+
+    if (!inBattlePause && toCard.playerFighters.length && toCard.enemyFighters.length) {
+      isBusy = true;
+      await resolveBattle(toCard);
+      isBusy = false;
+      renderDeck();
+    }
+  }
 
   const setStatus = t => { document.getElementById('status-text').textContent = t; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -780,7 +827,7 @@ function initGame() {
     const overlay = document.getElementById('battle-overlay');
     document.getElementById('p-b-name').textContent = pList.map(f => f.data.name).join(' + ');
     document.getElementById('p-b-attr').textContent = pList.map(f => ATTRIBUTES[f.data.attr].name).join(' / ');
-    document.getElementById('p-b-attr').style.color = ATTRIBUTES[pList.at(0).data.attr].hex;
+    if (pList.length) document.getElementById('p-b-attr').style.color = ATTRIBUTES[pList.at(0).data.attr].hex;
     document.getElementById('p-b-g').textContent = sumG(pList) + 'G';
 
     document.getElementById('e-b-name').textContent = eList.map(f => f.data.name).join(' + ');
@@ -796,7 +843,23 @@ function initGame() {
     const eTotal = sumG(eList);
     document.getElementById('p-b-g').textContent = pTotal + 'G';
     document.getElementById('e-b-g').textContent = eTotal + 'G';
-    await wait(1700);
+        // Ставим битву на паузу и ждём нажатия кнопки «Закончить ход»
+    inBattlePause = true;
+    activeBattleCard = cardObj;
+    btnEndTurn.style.display = 'block';
+    renderDeck();
+    setStatus('Пауза боя: примените способности или нажмите «Закончить ход»');
+
+    await new Promise(resolve => {
+      btnEndTurn.onclick = () => {
+        btnEndTurn.style.display = 'none';
+        inBattlePause = false;
+        activeBattleCard = null;
+        renderDeck();
+        resolve();
+      };
+    });
+
 
     if (pTotal >= eTotal) {
       playerScore++;
