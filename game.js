@@ -1,3 +1,12 @@
+document.getElementById('btn-menu-rules').onclick = () => {
+  document.getElementById('main-menu').classList.remove('active');
+  document.getElementById('rules-screen').classList.add('active');
+};
+
+document.getElementById('btn-rules-back').onclick = () => {
+  document.getElementById('rules-screen').classList.remove('active');
+  document.getElementById('main-menu').classList.add('active');
+};
 document.getElementById('btn-menu-play').onclick = () => {
   document.getElementById('main-menu').classList.remove('active');
   document.getElementById('setup-screen').classList.add('active');
